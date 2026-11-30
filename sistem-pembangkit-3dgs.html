@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistem Pembangkit Listrik dalam 7 Tahap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: tenang, teknis, sinematik — diorama museum sains di malam hari.
+IDEA: enam maket pembangkit yang "hidup", satu mesin render, tujuh tahap.
+PICTURE: diorama Canvas penuh layar, X-ray mesin, aliran energi beranimasi.
+COLOUR: malam biru-tinta; air sian, listrik amber, aktif hijau.
+LAYOUT: panggung besar + timeline bawah; panel penjelasan kanan.
+*/
+:root{color-scheme:dark;
+  --bg:#070b14;--bg2:#0b1220;--panel:#0d1525;--line:#1a2638;--line2:#24344b;
+  --ink:#e8eef7;--ink2:#a9b8cc;--dim:#6f819b;
+  --water:#4fd1ff;--elec:#ffb547;--ok:#3ee6a0;--xray:#7cc7ff;
+  --sans:'Inter',system-ui,sans-serif;--disp:'Sora','Inter',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{height:100%;background:var(--bg)}
+body{color:var(--ink);font:15px/1.55 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--water);outline-offset:2px;border-radius:8px}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) 392px;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:8px 18px;padding:10px 20px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0a1120,#080d18);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;flex:none}
+.logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,#1d6f9a,#0a2740);box-shadow:0 0 0 1px #1f4d6e inset,0 6px 24px -6px #2bb6ff88}
+.brand b{display:block;font:600 15px/1.2 var(--disp);letter-spacing:-.01em}
+.brand small{display:block;color:var(--dim);font-size:12.5px}
+.ptabs{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;padding:1px}
+.ptabs::-webkit-scrollbar{display:none}
+.pt{flex:none;padding:6px 11px;border-radius:9px;border:1px solid var(--line);color:var(--dim);font-size:12.5px;font-weight:600;letter-spacing:.01em;transition:all .3s}
+.pt:hover{color:var(--ink);border-color:var(--line2);background:#0f1a2c}
+.pt.on{color:#06101c;background:var(--c);border-color:transparent;box-shadow:0 0 20px -6px var(--c)}
+.chain{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ch{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;border:1px solid var(--line);color:var(--dim);font-size:12.5px;font-weight:500;transition:all .5s}
+.ch i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5;transition:all .5s}
+.ch.done{color:var(--ink2);border-color:var(--line2)}
+.ch.done i{opacity:1}
+.ch.on{color:#fff;border-color:color-mix(in srgb,var(--c) 60%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:0 0 24px -6px var(--c)}
+.ch.on i{background:var(--c);opacity:1;box-shadow:0 0 10px var(--c)}
+.arrow{color:#2a3a52;font-size:12px}
+
+.stage{position:relative;overflow:hidden;background:#05080f;touch-action:none;cursor:grab}
+.stage.drag{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;left:0;top:0;transform-origin:50% 100%;will-change:transform,opacity;transition:opacity .45s}
+.lb .box{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:6px 10px 7px;border-radius:10px;background:rgba(8,13,24,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #22324a;white-space:nowrap;transform:translate(-50%,calc(-100% - var(--s,26px)));transition:border-color .4s,box-shadow .4s}
+.lb .hd{display:flex;align-items:center;gap:6px}.lb .no{width:17px;height:17px;flex:none;border-radius:50%;display:grid;place-items:center;font:600 10px/1 var(--sans);background:#1c2a40;color:#9fb2c8}.lb.act .no{background:var(--c);color:#06101c}
+.lb .nm{font:600 12.5px/1.15 var(--disp);color:#dbe6f3}
+.lb .vl{font:500 11.5px/1.1 var(--sans);color:var(--dim);font-variant-numeric:tabular-nums}
+.lb .stem{position:absolute;left:0;bottom:0;width:1px;height:var(--s,26px);background:linear-gradient(#3a5170,transparent);transform:translate(-.5px,0)}
+.lb .dot{position:absolute;left:0;bottom:-3px;width:7px;height:7px;border-radius:50%;background:#3a5170;transform:translate(-50%,0)}
+.lb.act .box{border-color:color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 8px 30px -8px var(--c)}
+.lb.act .vl{color:var(--c)}
+.lb.act .dot{background:var(--c);box-shadow:0 0 10px var(--c)}
+.lb.act .stem{background:linear-gradient(var(--c),transparent)}
+
+.hud{position:absolute;left:18px;top:16px;pointer-events:none;max-width:min(520px,70%)}
+.hud .k{font-size:12.5px;color:var(--water);font-weight:600;transition:color .5s}
+.hud h2{font:600 clamp(20px,2.2vw,28px)/1.1 var(--disp);letter-spacing:-.02em;margin-top:4px;text-wrap:balance;text-shadow:0 2px 20px #000}
+.tools{position:absolute;right:14px;top:14px;display:flex;gap:8px}
+.tb{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(8,13,24,.75);backdrop-filter:blur(6px);font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:7px;transition:all .25s}
+.tb:hover{color:#fff;border-color:#36506f}
+.tb[aria-pressed=true]{color:#fff;border-color:var(--xray);background:rgba(124,199,255,.14);box-shadow:0 0 18px -6px var(--xray)}
+.hint{animation:hintout 1s 9s forwards;position:absolute;right:16px;bottom:98px;font-size:12px;color:#4a5d78;pointer-events:none;text-align:right}
+
+.dock{position:absolute;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:rgba(8,13,24,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line2);box-shadow:0 20px 50px -20px #000}
+.ib{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line2);color:var(--ink2);transition:all .2s}
+.ib:hover{color:#fff;border-color:#3a5577;background:#0f1a2c}
+.ib.play{background:var(--water);color:#04111c;border-color:transparent;box-shadow:0 6px 24px -8px var(--water)}
+.ib.play:hover{background:#7fe0ff;color:#04111c}
+.ib svg{width:18px;height:18px}
+.tl{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.seg{position:relative;display:flex;flex-direction:column;justify-content:flex-start;height:48px;border-radius:10px;text-align:left;padding:5px 9px 0;line-height:1.25;color:var(--dim);font-size:12px;font-weight:500;overflow:hidden;transition:color .3s,background .3s}
+.seg:hover{color:var(--ink);background:#0f1a2c}
+.seg span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg em{font-style:normal;font-size:11px;color:#4a5d78;display:block;line-height:1.2}
+.seg .bar{position:absolute;left:9px;right:9px;bottom:6px;height:3px;border-radius:3px;background:#1b2840;overflow:hidden}
+.seg .bar b{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);background:var(--c,var(--water));border-radius:3px}
+.seg.past .bar b{transform:scaleX(1);opacity:.45}
+.seg.cur{color:#fff;background:#0f1a2c}
+.seg.cur em{color:var(--c)}
+
+.panel{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:22px 22px 28px;display:flex;flex-direction:column;gap:18px}
+.chip{align-self:flex-start;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--c);padding:5px 11px;border-radius:99px;background:color-mix(in srgb,var(--c) 12%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);transition:all .5s}
+.chip i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.ptitle{font:600 26px/1.12 var(--disp);letter-spacing:-.02em;text-wrap:balance}
+.pbody{color:var(--ink2);font-size:15px;line-height:1.62}
+.pbody b{color:var(--ink);font-weight:600}
+.fade{animation:fade .6s cubic-bezier(.2,.7,.2,1)}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.card{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#0f192b,#0b1322);padding:14px 16px}
+.card h3{font:600 13px/1.2 var(--sans);color:var(--ink2);margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+.card h3 small{color:var(--dim);font-weight:500}
+.fx{font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--ink2);line-height:1.7}
+.fx .eq{font:500 14px/1.5 var(--sans);color:var(--ink)}
+.fx .eq i{font-family:var(--disp);font-style:normal;color:var(--water)}
+.fx .res{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:8px;padding-top:10px;border-top:1px dashed #22324a}
+.fx .big{font:600 30px/1 var(--disp);color:#fff;letter-spacing:-.02em}
+.fx .big small{font-size:14px;color:var(--dim);font-weight:500;margin-left:4px}
+.eff{height:8px;border-radius:8px;background:#16223a;margin-top:10px;overflow:hidden;display:flex}
+.eff b{display:block;height:100%;transition:width .3s}
+
+.route{display:flex;flex-wrap:wrap;align-items:center;gap:4px 3px}
+.rn{font-size:12.5px;font-weight:500;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim);transition:all .45s;white-space:nowrap}
+.rn.done{color:var(--ink2);border-color:var(--line2)}
+.rn.on{color:#06101c;background:var(--c);border-color:transparent;box-shadow:0 0 16px -4px var(--c)}
+.ra{color:#33465f;font-size:11px}.ra.done{color:var(--ink2)}
+.next{margin-top:12px;padding-top:11px;border-top:1px dashed #22324a;font-size:14px;color:var(--ink2);line-height:1.55}
+.next b{display:block;font-size:12px;color:var(--dim);font-weight:600;margin-bottom:2px}
+.mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.m{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#0a1220;transition:border-color .5s}
+.m.hot{border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.m .l{font-size:12px;color:var(--dim)}
+.m .v{font:600 20px/1.1 var(--disp);margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.m .v small{font:500 12px var(--sans);color:var(--dim);margin-left:3px}
+.m .b{height:3px;border-radius:3px;background:#16223a;margin-top:8px;overflow:hidden}
+.m .b i{display:block;height:100%;width:0;background:var(--c);border-radius:3px}
+
+.fact{border-radius:14px;padding:14px 16px;background:color-mix(in srgb,var(--c) 8%,#0b1322);border:1px solid color-mix(in srgb,var(--c) 28%,transparent);font-size:14px;color:var(--ink2);line-height:1.6}
+.fact b{display:block;color:var(--c);font:600 13px/1.2 var(--sans);margin-bottom:6px}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.nb{height:46px;border-radius:12px;border:1px solid var(--line2);font-weight:600;font-size:14px;color:var(--ink2);transition:all .2s}
+.nb:hover:not(:disabled){color:#fff;border-color:#3a5577;background:#0f1a2c}
+.nb.pri{background:var(--water);color:#04111c;border-color:transparent}
+.nb.pri:hover:not(:disabled){background:#7fe0ff;color:#04111c}
+.nb:disabled{opacity:.35;cursor:default}
+.src{font-size:12px;color:#4a5d78;line-height:1.5}
+
+@media (max-width:1100px){
+  body{overflow:auto}
+  .app{grid-template-columns:1fr;grid-template-rows:auto auto auto;height:auto}
+  .top{flex-wrap:wrap}
+  .chain{margin-left:0;justify-content:flex-start}
+  .ptabs{order:3;width:100%}
+  .stage{height:68vh;min-height:420px}
+  .panel{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:640px){
+  .top{padding:10px 14px}
+  .arrow{display:none}
+  .ch{padding:4px 9px;font-size:12px}
+  .seg span{display:none}.seg{padding-top:8px;text-align:center}.seg em{font-size:12px}
+  .dock{left:8px;right:8px;bottom:8px;gap:6px;padding:7px}
+  .ib{width:40px;height:40px}
+  .hint{display:none}
+  .lb .box{padding:4px 8px 5px}.lb .nm{font-size:11.5px}.lb .vl{font-size:11px}
+  .tools .tb span{display:none}
+  .panel{padding:18px 16px 24px}
+}
+@keyframes hintout{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3Z" fill="#4fd1ff"/><path d="M13 9l-3 5h3l-1.5 4 4-6h-3l1.5-3Z" fill="#ffb547"/></svg></div>
+      <div><b>Sistem pembangkit listrik</b><small id="brandSub">Dari sumber energi sampai listrik di rumah</small></div>
+    </div>
+    <nav class="ptabs" id="ptabs" aria-label="Jenis pembangkit"></nav>
+    <nav class="chain" id="chain" aria-label="Rantai konversi energi"></nav>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="cv" role="img" aria-label="Diorama isometrik pembangkit listrik"></canvas>
+    <div id="labels"></div>
+    <div class="hud"><div class="k" id="hudK">Tahap 1 dari 7</div><h2 id="hudT">Sumber energi</h2></div>
+    <div class="tools">
+      <button class="tb" id="xrayBtn" aria-pressed="false" title="Bedah mesin (X)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>X-ray</span></button>
+      <button class="tb" id="routeBtn" aria-pressed="true" title="Tampilkan panah jalur energi (R)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17c4 0 4-10 8-10s4 10 8 10"/><path d="M17 14l3 3-3 3"/></svg><span>Jalur</span></button>
+      <button class="tb" id="viewBtn" title="Lihat seluruh maket (O)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Seluruh maket</span></button>
+    </div>
+    <div class="hint">Seret untuk geser · gulir untuk zoom · klik ganda untuk kembali</div>
+    <div class="dock">
+      <button class="ib" id="prevBtn" aria-label="Tahap sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="ib play" id="playBtn" aria-label="Putar otomatis" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" id="playIco"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+      <button class="ib" id="nextBtn" aria-label="Tahap berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="tl" id="tl"></div>
+    </div>
+  </main>
+
+  <aside class="panel" id="panel">
+    <span class="chip" id="chip"><i></i><span id="chipT">Tahap 1 · Sumber</span></span>
+    <div id="pText">
+      <h1 class="ptitle" id="pTitle"></h1>
+      <p class="pbody" id="pBody" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <h3>Jalur energi <small>garis terang = alur aktif · panah = arah</small></h3>
+      <div class="route" id="route"></div>
+      <p class="next"><b>Setelah ini</b><span id="nextT"></span></p>
+    </div>
+    <div class="card">
+      <h3><span id="fxH">Daya</span> <small id="fxS"></small></h3>
+      <div class="fx">
+        <div class="eq" id="fxEq"></div>
+        <div class="res">
+          <div><div style="font-size:12px;color:var(--dim)" id="fxAL">Masukan</div><div class="big" id="fxA"><span>0</span><small>MW</small></div></div>
+          <div style="text-align:right"><div style="font-size:12px;color:var(--dim)" id="fxBL">Keluaran</div><div class="big" id="fxB" style="color:var(--elec)"><span>0</span><small>MW</small></div></div>
+        </div>
+        <div class="eff" aria-hidden="true"><b id="effE" style="background:var(--elec);width:0"></b><b id="effL" style="background:#2a3a55;width:0"></b></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:6px"><span id="effT">Efisiensi —</span><span id="effN">sisanya rugi panas</span></div>
+      </div>
+    </div>
+    <div class="mets" id="mets"></div>
+    <div class="fact" id="fact"><b>Tahukah kamu?</b><span id="factT"></span></div>
+    <div class="nav">
+      <button class="nb" id="pPrev">← Sebelumnya</button>
+      <button class="nb pri" id="pNext">Berikutnya →</button>
+    </div>
+    <p class="src" id="src"></p>
+  </aside>
+</div>
+
+<script>
+{
+/* ================= UTIL ================= */
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
+const fmt=(v,d)=>v.toFixed(d).replace('.',',');
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+const rgba=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const shade=(h,f,a=1)=>{const c=typeof h==='string'?hex(h):h;return rgba(c.map(v=>clamp(v*f,0,255)),a)};
+const mixc=(a,b,t)=>{const A=hex(a),B=hex(b);return A.map((v,i)=>v+(B[i]-v)*t)};
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+
+/* ================= CANVAS ================= */
+const stage=$('#stage'), cv=$('#cv'), ctx=cv.getContext('2d'), labelsEl=$('#labels');
+let VW=800,VH=600,DPR=1;
+const T=30, CS=0.8660254;
+const P=(x,y,z)=>[(x-y)*CS*T,(x+y)*0.5*T-z*T];
+const RX=1.2247*T, RY=0.7071*T;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const glowCache={};
+function sprite(col){
+  if(glowCache[col])return glowCache[col];
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(64,64,0,64,64,64),k=hex(col);
+  gr.addColorStop(0,rgba(k,1));gr.addColorStop(.22,rgba(k,.5));gr.addColorStop(.55,rgba(k,.12));gr.addColorStop(1,rgba(k,0));
+  g.fillStyle=gr;g.fillRect(0,0,128,128);return glowCache[col]=c;
+}
+function glow(x,y,r,col,a,sy=1){if(a<=.004||r<=0)return;ctx.globalAlpha=Math.min(1,a);ctx.drawImage(sprite(col),x-r,y-r*sy,2*r,2*r*sy);ctx.globalAlpha=1}
+function glowW(x,y,z,r,col,a,sy=1){const p=P(x,y,z);glow(p[0],p[1],r,col,a,sy)}
+function shadowW(x,y,z,rx,a){const p=P(x,y,z);glow(p[0],p[1],rx,'#000000',a,.55)}
+function path(pts){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath()}
+function pathW(w){path(w.map(p=>P(p[0],p[1],p[2])))}
+function fillW(w,f){pathW(w);ctx.fillStyle=f;ctx.fill()}
+function lineW(w,col,lw,close){ctx.beginPath();w.forEach((p,i)=>{const q=P(p[0],p[1],p[2]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});if(close)ctx.closePath();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.stroke()}
+function box(x,y,z,w,d,h,col,o={}){
+  const a=o.a??1;if(a<=.01)return;ctx.globalAlpha=a;
+  fillW([[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],shade(col,o.fr??.6));
+  fillW([[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],shade(col,o.fl??.8));
+  fillW([[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],shade(col,o.ft??1.1));
+  if(o.hl!==0){lineW([[x,y+d,z+h],[x+w,y+d,z+h],[x+w,y,z+h]],shade(col,1.7,.5*(o.hl??1)),.8)}
+  ctx.globalAlpha=1;
+}
+function wire12(x,y,z,w,d,h,col,lw,a){
+  ctx.globalAlpha=a;const c=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]];
+  lineW(c,col,lw,true);lineW(c.map(p=>[p[0],p[1],z+h]),col,lw,true);
+  for(const p of c)lineW([p,[p[0],p[1],z+h]],col,lw);ctx.globalAlpha=1;
+}
+function ell(cx,cy,z,R,fill,stroke,lw){const p=P(cx,cy,z);ctx.beginPath();ctx.ellipse(p[0],p[1],R*RX,R*RY,0,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke()}}
+function cyl(cx,cy,z0,z1,R,col,o={}){
+  const b=P(cx,cy,z0),t=P(cx,cy,z1),rx=R*RX,ry=R*RY;ctx.globalAlpha=o.a??1;
+  const g=ctx.createLinearGradient(b[0]-rx,0,b[0]+rx,0);
+  g.addColorStop(0,shade(col,.55));g.addColorStop(.3,shade(col,1.05));g.addColorStop(.62,shade(col,.8));g.addColorStop(1,shade(col,.42));
+  ctx.beginPath();ctx.moveTo(t[0]-rx,t[1]);ctx.lineTo(b[0]-rx,b[1]);ctx.ellipse(b[0],b[1],rx,ry,0,Math.PI,0,true);ctx.lineTo(t[0]+rx,t[1]);ctx.closePath();
+  ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();ctx.ellipse(t[0],t[1],rx,ry,0,0,Math.PI*2);ctx.fillStyle=o.top||shade(col,1.15);ctx.fill();
+  ctx.strokeStyle=shade(col,1.6,.45);ctx.lineWidth=.8;ctx.stroke();ctx.globalAlpha=1;
+}
+
+/* ================= PRIMITIVES ================= */
+function ground(x,y,w,d,col,o={}){
+  fillW([[x,y,0],[x+w,y,0],[x+w,y+d,0],[x,y+d,0]],col);
+  if(o.grid){ctx.save();pathW([[x,y,0],[x+w,y,0],[x+w,y+d,0],[x,y+d,0]]);ctx.clip();
+    const n=o.grid;for(let i=1;i<n;i++)lineW([[x+w*i/n,y,0],[x+w*i/n,y+d,0]],'rgba(255,255,255,.035)',1);
+    for(let i=1;i<n;i++)lineW([[x,y+d*i/n,0],[x+w,y+d*i/n,0]],'rgba(255,255,255,.035)',1);ctx.restore()}
+}
+function tree(x,y,z,s,seed=0){
+  const r=rng(seed*97+13),h=(1.5+r()*.5)*s;
+  lineW([[x,y,z],[x,y,z+h*.32]],'#3a2b1f',2.2*s);
+  for(let i=0;i<3;i++){
+    const hh=z+h*(.3+i*.24),rr=(.5-i*.11)*s*(1+r()*.2);
+    const b=P(x,y,hh),b2=P(x,y,hh+.5*s);
+    ctx.beginPath();ctx.moveTo(b[0]-rr*RX,b[1]);ctx.lineTo(b[0],b2[1]);ctx.lineTo(b[0]+rr*RX,b[1]);ctx.closePath();
+    ctx.fillStyle=shade('#1c4a33',.9+i*.12);ctx.fill();
+    ctx.strokeStyle='rgba(80,160,110,.25)';ctx.lineWidth=.7;ctx.stroke();
+  }
+  shadowW(x+.15,y+.15,z,.55*s,.32);
+}
+function house(x,y,z,s,seed=0,lit=0){
+  const r=rng(seed*31+7),w=.95*s,d=.85*s,h=.5*s;
+  box(x,y,z,w,d,h,mixc('#b9c3cf','#8c99a8',r()));
+  const zt=z+h,rh=.3*s,ym=y+d/2;
+  fillW([[x,y+d,zt],[x+w,y+d,zt],[x+w,ym,zt+rh],[x,ym,zt+rh]],shade('#b8614a',.86));
+  fillW([[x,y,zt],[x+w,y,zt],[x+w,ym,zt+rh],[x,ym,zt+rh]],shade('#b8614a',.55));
+  fillW([[x,y,zt],[x,ym,zt+rh],[x,y+d,zt]],shade('#8f4c3c',.7));
+  fillW([[x+w,y,zt],[x+w,ym,zt+rh],[x+w,y+d,zt]],shade('#8f4c3c',.55));
+  const wp=[[x+w*.16,y+d,z+.12],[x+w*.38,y+d,z+.12],[x+w*.38,y+d,z+.34],[x+w*.16,y+d,z+.34]];
+  fillW(wp,lit>.5?'#ffd489':'#3a4a5e');
+  if(lit>.5){ctx.save();ctx.globalCompositeOperation='lighter';glowW(x+w*.27,y+d,z+.23,26,'#ffb547',.28*lit,.7);ctx.restore()}
+}
+function pylon(x,y,z,h,col='#8fa2b6',a=1){
+  if(a<=.02)return;ctx.globalAlpha=a;
+  const w0=.5,shrink=.2;
+  const base=[[x-w0,y-w0],[x+w0,y-w0],[x+w0,y+w0],[x-w0,y+w0]];
+  const at=u=>{const k=lerp(1,shrink,u);return base.map(p=>[x+(p[0]-x)*k,y+(p[1]-y)*k,z+h*u])};
+  for(let k=0;k<5;k++){const q=at(k/4);lineW(q,col,1,true);lineW([q[0],q[2]],shade(col,.7),.8);lineW([q[1],q[3]],shade(col,.7),.8)}
+  base.forEach((p,i)=>{lineW([[p[0],p[1],z],at(1)[i]],col,1.4)});
+  for(let k=0;k<4;k++){const q0=at(k/4),q1=at((k+1)/4);
+    lineW([q0[0],q1[2]],shade(col,.62),.7);lineW([q0[2],q1[0]],shade(col,.62),.7);
+    lineW([q0[1],q1[3]],shade(col,.62),.7);lineW([q0[3],q1[1]],shade(col,.62),.7)}
+  [[.55,1.0],[.74,.85],[.92,.64]].forEach(([u,L])=>{
+    const yy=z+h*u,inset=lerp(w0,w0*shrink,u);
+    lineW([[x-L,y,yy],[x+L,y,yy]],shade(col,1.1),1.1);
+    lineW([[x-L*1.02,y,yy],[x-L*1.02,y,yy-.22]],'#c9d6e4',.7);
+    lineW([[x+L*1.02,y,yy],[x+L*1.02,y,yy-.22]],'#c9d6e4',.7);
+  });
+  ctx.globalAlpha=1;
+}
+function pole(x,y,z,lit,a=1){ctx.globalAlpha=a;lineW([[x,y,z],[x,y,z+1.6]],'#5a4a3a',2);
+  lineW([[x-.42,y,z+1.42],[x+.42,y,z+1.42]],'#5a4a3a',1.2);
+  if(lit>.4){glowW(x,y,z+1.5,30,'#ffcf7a',.35*lit,.8)}ctx.globalAlpha=1}
+function hall(x,y,z,w,d,h,col='#43566b',o={}){
+  box(x,y,z,w,d,h,col,{a:o.a??1});
+  const zt=z+h;
+  fillW([[x-.06,y-.06,zt],[x+w+.06,y-.06,zt],[x+w+.06,y+d+.06,zt+.14],[x-.06,y+d+.06,zt+.14]],shade(col,1.5,.9));
+  for(let i=1;i<4;i++)lineW([[x+w,y+d*i/4,z+.04],[x+w,y+d*i/4,zt-.04]],shade(col,.5),.8);
+  const lit=o.lit??0;
+  if(lit>.02){
+    for(let i=0;i<4;i++){
+      const wx=x+w*.1+i*w*.21,wy=y+d;
+      fillW([[wx,wy,z+h*.45],[wx+w*.13,wy,z+h*.45],[wx+w*.13,wy,z+h*.78],[wx,wy,z+h*.78]],`rgba(255,196,120,${.75*lit})`);
+    }
+    ctx.save();ctx.globalCompositeOperation='lighter';glowW(x+w*.5,y+d,z+h*.62,68,'#ffb547',.22*lit,.55);ctx.restore();
+  }
+  fillW([[x+w*.42,y+d,z],[x+w*.58,y+d,z],[x+w*.58,y+d,z+h*.4],[x+w*.42,y+d,z+h*.4]],'#202a36');
+}
+function cooling(cx,cy,z,h,r,col='#8d9aa8',steam=0){
+  const b=P(cx,cy,z),top=b[1]-h*T;
+  const prof=[[0,1],[.08,.94],[.18,.85],[.3,.75],[.44,.67],[.58,.63],[.72,.64],[.86,.69],[1,.74]];
+  // dark throat
+  ctx.beginPath();ctx.ellipse(b[0],top,r*.72*RX,r*.72*RY,0,0,7);ctx.fillStyle=shade(col,.22);ctx.fill();
+  // grounded base: shadow then base ellipse under the shell so the tower never floats
+  ctx.beginPath();ctx.ellipse(b[0],b[1],r*1.06*RX,r*1.06*RY,0,0,7);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fill();
+  ctx.beginPath();ctx.ellipse(b[0],b[1],r*RX,r*RY,0,0,7);ctx.fillStyle=shade(col,.55);ctx.fill();
+  ctx.beginPath();
+  prof.forEach(([u,f],i)=>{const x=b[0]+f*r*RX,y=b[1]-u*h*T;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  for(let i=prof.length-1;i>=0;i--){const[u,f]=prof[i];ctx.lineTo(b[0]-f*r*RX,b[1]-u*h*T)}
+  ctx.closePath();
+  const g=ctx.createLinearGradient(b[0]-r*RX,0,b[0]+r*RX,0);
+  g.addColorStop(0,shade(col,.32));g.addColorStop(.22,shade(col,.98));g.addColorStop(.56,shade(col,.78));g.addColorStop(1,shade(col,.3));
+  ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle=shade(col,1.35,.4);ctx.lineWidth=1;ctx.stroke();
+  ctx.save();ctx.clip();
+  for(let m=-.72;m<=.73;m+=.36){
+    ctx.beginPath();
+    prof.forEach(([u,f],i)=>{const x=b[0]+m*f*r*RX,y=b[1]-u*h*T;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+    ctx.strokeStyle='rgba(255,255,255,.055)';ctx.lineWidth=1;ctx.stroke();
+  }
+  ctx.restore();
+  ctx.beginPath();ctx.ellipse(b[0],b[1],r*RX,r*RY,0,0,7);ctx.strokeStyle=shade(col,1.25,.3);ctx.lineWidth=1.1;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(b[0],top,r*.72*RX,r*.72*RY,0,0,7);ctx.strokeStyle=shade(col,1.4,.45);ctx.lineWidth=1.2;ctx.stroke();
+  if(steam>.02)plume(cx,cy,z+h,r*.55,steam);
+}
+function plume(cx,cy,z,h,amt){
+  if(amt<=.02)return;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<8;i++){
+    const u=((time*.14+i/8)%1),sw=Math.sin(time*.6+i*2.1);
+    const x=cx+sw*u*1.5,y=cy+Math.cos(time*.45+i*1.7)*u*.6;
+    const p=P(x,y,z+u*h*1.9);
+    glow(p[0],p[1],(8+u*40)*(1+.2*Math.sin(i)),'#d7e7f4',(1-u)*.16*amt,.85);
+  }
+  ctx.restore();
+}
+function chimney(cx,cy,z,h,r,col='#7d8a99',amt=0,hot=0){
+  const b=P(cx,cy,z),t=P(cx,cy,z+h),r0=r*RX,r1=r*.72*RX;
+  ctx.beginPath();ctx.moveTo(b[0]-r0,b[1]);ctx.lineTo(t[0]-r1,t[1]);ctx.lineTo(t[0]+r1,t[1]);ctx.lineTo(b[0]+r0,b[1]);ctx.closePath();
+  const g=ctx.createLinearGradient(b[0]-r0,0,b[0]+r0,0);
+  g.addColorStop(0,shade(col,.5));g.addColorStop(.32,shade(col,1.05));g.addColorStop(1,shade(col,.4));
+  ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();ctx.ellipse(t[0],t[1],r1,r*.72*RY,0,0,Math.PI*2);ctx.fillStyle=shade(col,.45);ctx.fill();
+  for(let i=1;i<4;i++)lineW([[cx-r,cy,z+h*i/4],[cx+r,cy,z+h*i/4]],'rgba(255,255,255,.14)',1.2);
+  lineW([[cx-r*.86,cy,z+h*.8],[cx+r*.86,cy,z+h*.8]],'#c9d3de',2.2);
+  if(hot>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(cx,cy,z+h*.94,22,'#ff7a3c',.5*hot,.8);ctx.restore()}
+  if(amt>.02)plume(cx,cy,z+h,r*.55,amt);
+}
+function dome(cx,cy,z,r,col='#b8c4d0',a=1){
+  const b=P(cx,cy,z),rx=r*RX,hh=r*T*.9;
+  ctx.globalAlpha=a;
+  ctx.beginPath();ctx.ellipse(b[0],b[1],rx,r*RY,0,0,7);ctx.fillStyle=shade(col,.3);ctx.fill();
+  ctx.beginPath();ctx.moveTo(b[0]-rx,b[1]);
+  ctx.bezierCurveTo(b[0]-rx,b[1]-hh*.6,b[0]-rx*.56,b[1]-hh,b[0],b[1]-hh);
+  ctx.bezierCurveTo(b[0]+rx*.56,b[1]-hh,b[0]+rx,b[1]-hh*.6,b[0]+rx,b[1]);
+  ctx.closePath();
+  const g=ctx.createLinearGradient(b[0]-rx,0,b[0]+rx,0);
+  g.addColorStop(0,shade(col,.38));g.addColorStop(.3,shade(col,1.02));g.addColorStop(.72,shade(col,.78));g.addColorStop(1,shade(col,.32));
+  ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle=shade(col,1.4,.45);ctx.lineWidth=1;ctx.stroke();
+  for(const m of [-.66,-.33,.33,.66]){
+    ctx.beginPath();ctx.moveTo(b[0]+m*rx,b[1]);
+    ctx.quadraticCurveTo(b[0]+m*rx*.8,b[1]-hh*.84,b[0],b[1]-hh);
+    ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=.9;ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+}
+function containment(cx,cy,z,r,h,col='#b6c0cb'){
+  const b=P(cx,cy,z),top=b[1]-h*T,rx=r*RX,hh=r*T*.95;
+  ctx.beginPath();
+  ctx.moveTo(b[0]-rx,b[1]);
+  ctx.lineTo(b[0]-rx*.97,top);
+  ctx.bezierCurveTo(b[0]-rx*.97,top-hh*.6,b[0]-rx*.56,top-hh,b[0],top-hh);
+  ctx.bezierCurveTo(b[0]+rx*.56,top-hh,b[0]+rx*.97,top-hh*.6,b[0]+rx*.97,top);
+  ctx.lineTo(b[0]+rx,b[1]);
+  ctx.closePath();
+  const g=ctx.createLinearGradient(b[0]-rx,0,b[0]+rx,0);
+  g.addColorStop(0,shade(col,.34));g.addColorStop(.26,shade(col,1.02));g.addColorStop(.62,shade(col,.8));g.addColorStop(1,shade(col,.3));
+  ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle=shade(col,1.35,.4);ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(b[0],b[1],rx,r*RY,0,0,7);ctx.strokeStyle=shade(col,1.2,.3);ctx.lineWidth=1.2;ctx.stroke();
+  lineW([[cx-r*.99,cy,top+ .06],[cx+r*.99,cy,top+.06]],'rgba(255,255,255,.13)',1.6);
+  for(let i=0;i<8;i++){const m=-.82+i*.235;
+    ctx.beginPath();ctx.moveTo(b[0]+m*rx,top);
+    ctx.bezierCurveTo(b[0]+m*rx*.98,top-hh*.5,b[0]+m*rx*.6,top-hh*.9,b[0]+m*rx*.12,top-hh);
+    ctx.strokeStyle='rgba(255,255,255,.055)';ctx.lineWidth=1;ctx.stroke();}
+  for(let i=0;i<5;i++){const u=i/5;
+    ctx.beginPath();ctx.ellipse(b[0],top-u*4, rx*(1-u*.55), r*RY*(1-u*.55),0,0,7);
+    ctx.strokeStyle='rgba(0,0,0,.035)';ctx.lineWidth=1;ctx.stroke();}
+}
+function panel(x,y,z,w,d,tilt,glint=0){
+  const y2=y+d,z2=z+tilt;
+  lineW([[x+.06,y+.06,z],[x+.06,y+d-.06,z]],'#5c6a7a',1.6);
+  lineW([[x+w-.06,y+.06,z],[x+w-.06,y+d-.06,z]],'#5c6a7a',1.6);
+  fillW([[x,y,z2],[x+w,y,z2],[x+w,y+d,z],[x,y+d,z]],'#123a63');
+  fillW([[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+.03],[x,y+d,z+.03]],'#20344a');
+  ctx.save();pathW([[x,y,z2],[x+w,y,z2],[x+w,y+d,z],[x,y+d,z]]);ctx.clip();
+  for(let i=1;i<4;i++)lineW([[x+w*i/4,y,z2],[x+w*i/4,y+d,z]],'rgba(150,200,255,.34)',.7);
+  for(let i=1;i<3;i++)lineW([[x,y+d*i/3,z2*(1-i/3)],[x+w,y+d*i/3,z2*(1-i/3)]],'rgba(150,200,255,.22)',.6);
+  if(glint>.02){const p=P(x+w*.5,y+d*.5,z2*.5);ctx.globalCompositeOperation='lighter';glow(p[0],p[1],30,'#9fd8ff',.16*glint,.6);ctx.globalCompositeOperation='source-over'}
+  ctx.restore();
+  ctx.beginPath();ctx.moveTo(P(x,y,z2)[0],P(x,y,z2)[1]);ctx.lineTo(P(x+w,y,z2)[0],P(x+w,y,z2)[1]);
+  ctx.strokeStyle='rgba(180,215,255,.5)';ctx.lineWidth=1;ctx.stroke();
+}
+function wind(x,y,z,h,ang,col='#cfd9e4',a=1){
+  ctx.globalAlpha=a;
+  const tp=P(x,y,z+h),bp=P(x,y,z);
+  ctx.beginPath();ctx.moveTo(bp[0]-3.2,bp[1]);ctx.lineTo(tp[0]-1.2,tp[1]);ctx.lineTo(tp[0]+1.2,tp[1]);ctx.lineTo(bp[0]+3.2,bp[1]);ctx.closePath();
+  const g=ctx.createLinearGradient(bp[0]-4,0,bp[0]+4,0);
+  g.addColorStop(0,'#5a6774');g.addColorStop(.4,'#dfe8f1');g.addColorStop(1,'#6b7885');ctx.fillStyle=g;ctx.fill();
+  fillW([[x-.28,y-.2,z+h],[x+.28,y-.2,z+h],[x+.28,y+.38,z+h],[x-.28,y+.38,z+h]],'#c3cfda');
+  fillW([[x-.28,y-.2,z+h],[x+.28,y-.2,z+h],[x+.28,y-.2,z+h+.3],[x-.28,y-.2,z+h+.3]],'#8b98a5');
+  const hub=P(x-.02,y+.42,z+h+.1);
+  ctx.beginPath();ctx.arc(hub[0],hub[1],2.6,0,7);ctx.fillStyle='#e8eff6';ctx.fill();
+  const L=h*T*.62;
+  for(let i=0;i<3;i++){
+    const th=ang+i*Math.PI*2/3,ca=Math.cos(th),sa=Math.sin(th);
+    ctx.beginPath();ctx.moveTo(hub[0]-sa*2,hub[1]+ca*2);
+    ctx.lineTo(hub[0]+ca*L-sa*7,hub[1]+sa*L+ca*7);
+    ctx.lineTo(hub[0]+ca*L*.96+sa*2.2,hub[1]+sa*L*.96-ca*2.2);
+    ctx.closePath();
+    const gg=ctx.createLinearGradient(hub[0],hub[1],hub[0]+ca*L,hub[1]+sa*L);
+    gg.addColorStop(0,'rgba(226,236,245,.95)');gg.addColorStop(1,'rgba(150,170,192,.5)');ctx.fillStyle=gg;ctx.fill();
+  }
+  if(st.spin>.5){ctx.save();ctx.globalCompositeOperation='lighter';glow(hub[0],hub[1],34,'#9fd8ff',.06*Math.min(1,st.spin/40),1);ctx.restore()}
+  ctx.globalAlpha=1;
+}
+function pipe(pts,r,col){
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1],p[2]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});
+  ctx.strokeStyle=shade(col,.55);ctx.lineWidth=r*T*2*.55;ctx.stroke();
+  ctx.strokeStyle=shade(col,1);ctx.lineWidth=r*T*2*.38;ctx.stroke();
+  ctx.strokeStyle=shade(col,1.9,.45);ctx.lineWidth=r*T*2*.16;ctx.stroke();
+  ctx.lineCap='butt';
+}
+function catenary(a,b,sag,col,lw){
+  ctx.beginPath();
+  for(let i=0;i<=14;i++){const u=i/14;const x=lerp(a[0],b[0],u),y=lerp(a[1],b[1],u),z=lerp(a[2],b[2],u)-Math.sin(u*Math.PI)*sag;
+    const q=P(x,y,z);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}
+  ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.stroke();
+}
+function transformer(x,y,z,s=1,on=0){
+  box(x,y,z,.85*s,.6*s,.72*s,'#5b6b7c');
+  for(let i=0;i<5;i++)lineW([[x,y+.07*s+i*.1*s,z+.06*s],[x,y+.07*s+i*.1*s,z+.66*s]],'rgba(0,0,0,.3)',1.1);
+  for(let i=0;i<3;i++){const bx=x+.2*s+i*.22*s;lineW([[bx,y+.3*s,z+.72*s],[bx,y+.3*s,z+.72*s+.3*s]],'#c8d4e0',1.6)}
+  if(on>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(x+.42*s,y+.3*s,z+.9*s,30,'#ffb547',.35*on,.8);ctx.restore()}
+}
+
+const STARS=[];{const r=rng(3);for(let i=0;i<150;i++)STARS.push([r(),r()*.62,r()*1.4+.3,r()*6.28])}
+function ridge(seed,n,amp){const r=rng(seed),ph=[r()*6,r()*6,r()*6];const out=[];for(let i=0;i<=n;i++){const u=i/n;out.push(Math.sin(u*5.1+ph[0])*.5+Math.sin(u*11.3+ph[1])*.3+Math.sin(u*23+ph[2])*.15)}return out.map(v=>v*amp)}
+const RIDGES=[ridge(11,60,46),ridge(23,60,34),ridge(31,60,24)];
+const ZB=-1.5;
+
+/* ================= SKY ================= */
+function drawSky(){
+  const g=ctx.createLinearGradient(0,0,0,VH);
+  g.addColorStop(0,'#04070f');g.addColorStop(.55,'#0a1426');g.addColorStop(1,'#10223a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  for(const s of STARS){const tw=.5+.5*Math.sin(time*1.3+s[3]);ctx.fillStyle=`rgba(200,220,255,${(.25+.55*tw)*(1-s[1])})`;ctx.fillRect(s[0]*VW,s[1]*VH,s[2],s[2])}
+  const sunOn=plant.id==='plts';
+  ctx.globalCompositeOperation='lighter';
+  if(sunOn){
+    glow(VW*.8,VH*.15,210,'#ffd166',.24*(st.sun||0),1);
+    ctx.save();ctx.translate(VW*.8,VH*.15);ctx.rotate(time*.06);
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2,L=48+18*Math.sin(time*1.2+i);
+      ctx.beginPath();ctx.moveTo(Math.cos(a)*30,Math.sin(a)*30);ctx.lineTo(Math.cos(a)*L,Math.sin(a)*L);
+      ctx.strokeStyle=`rgba(255,214,110,${.10+.12*(st.sun||0)})`;ctx.lineWidth=i%2?1:2;ctx.stroke()}
+    ctx.restore();
+  }else glow(VW*.82,VH*.16,90,'#6a8fc8',.35);
+  ctx.globalCompositeOperation='source-over';
+  if(sunOn){
+    const gs=ctx.createRadialGradient(VW*.8-6,VH*.15-7,2,VW*.8,VH*.15,22);
+    gs.addColorStop(0,'#fff7d6');gs.addColorStop(.55,'#ffd166');gs.addColorStop(1,'rgba(255,181,71,0)');
+    ctx.beginPath();ctx.arc(VW*.8,VH*.15,19,0,7);ctx.fillStyle=gs;ctx.fill();
+  }else{
+    ctx.beginPath();ctx.arc(VW*.82,VH*.16,13,0,7);ctx.fillStyle='#dbe7ff';ctx.fill();
+    ctx.beginPath();ctx.arc(VW*.82+5,VH*.16-3,11,0,7);ctx.fillStyle='rgba(10,18,34,.85)';ctx.fill();
+  }
+  const cols=[['#132340','#0b1627'],['#0f1d33','#09121f'],['#0b1728','#070e18']];
+  RIDGES.forEach((r,li)=>{
+    const par=(li+1)*.035, base=VH*(.5+li*.07)-cam.y*cam.z*par*.4;
+    const off=-cam.x*cam.z*par;
+    ctx.beginPath();ctx.moveTo(0,VH);
+    for(let i=0;i<r.length;i++){const x=i/(r.length-1)*(VW+200)-100+off*.3;ctx.lineTo(x,base-r[i]-(li===0?40:li===1?20:0))}
+    ctx.lineTo(VW+100,VH);ctx.closePath();
+    const g2=ctx.createLinearGradient(0,base-80,0,VH);g2.addColorStop(0,cols[li][0]);g2.addColorStop(1,cols[li][1]);ctx.fillStyle=g2;ctx.fill();
+  });
+  ctx.globalCompositeOperation='lighter';
+  const sc=P(9,7,-1.2);glow(VW/2+(sc[0]-cam.x)*cam.z,VH/2+(sc[1]-cam.y)*cam.z,520*cam.z,'#1a4a7a',.22,.42);
+  ctx.globalCompositeOperation='source-over';
+}
+
+/* ================= SLAB ================= */
+function drawSlab(){
+  fillW([[0,0,0],[18,0,0],[18,14,0],[0,14,0]],'#16301f');
+  const fy=[[0,14,ZB],[18,14,ZB],[18,14,0],[0,14,0]];
+  pathW(fy);let g=ctx.createLinearGradient(0,P(0,14,0)[1],0,P(0,14,ZB)[1]);
+  g.addColorStop(0,'#2a2a2c');g.addColorStop(.35,'#3a2e25');g.addColorStop(1,'#1b1512');ctx.fillStyle=g;ctx.fill();
+  ctx.save();pathW(fy);ctx.clip();
+  for(const z of [-.22,-.62,-1.02,-1.3])lineW([[0,14,z],[18,14,z]],'rgba(0,0,0,.3)',2);
+  ctx.restore();
+  const fx=[[18,0,ZB],[18,14,ZB],[18,14,0],[18,0,0]];
+  pathW(fx);g=ctx.createLinearGradient(0,P(18,0,0)[1],0,P(18,0,ZB)[1]+200);
+  g.addColorStop(0,'#2a221d');g.addColorStop(1,'#120e0c');ctx.fillStyle=g;ctx.fill();
+  ctx.save();pathW(fx);ctx.clip();
+  for(const z of [-.22,-.62,-1.02,-1.3])lineW([[18,0,z],[18,14,z]],'rgba(0,0,0,.32)',2);
+  ctx.restore();
+  lineW([[0,14,0],[18,14,0],[18,0,0]],'rgba(140,190,150,.25)',1);
+  lineW([[0,14,-.04],[18,14,-.04],[18,0,-.04]],'rgba(40,80,55,.85)',2.5);
+}
+
+/* ================= ROUTES ================= */
+function along(pts,d){
+  let s=0;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-6;
+    if(s+L>=d){const u=clamp((d-s)/L,0,1);return{x:lerp(a[0],b[0],u),y:lerp(a[1],b[1],u),dx:(b[0]-a[0])/L,dy:(b[1]-a[1])/L}}
+    s+=L;
+  }
+  const a=pts[pts.length-2],b=pts[pts.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+  return{x:b[0],y:b[1],dx:(b[0]-a[0])/L,dy:(b[1]-a[1])/L};
+}
+function flowPath(pts,col,o={}){
+  const q=pts.map(p=>P(p[0],p[1],p[2]));
+  if(q.length<2)return;
+  let total=0;for(let i=1;i<q.length;i++)total+=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);
+  const gap=o.gap||15,size=o.size||2.4,alpha=o.a??.55,lw=o.lw||1.2;
+  const off=(time*(o.speed||42)+(o.phase||0))%gap;
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  for(let d=off;d<total;d+=gap){
+    const p=along(q,d),fade=clamp(Math.min(d/(gap*.8),(total-d)/(gap*.8)),0,1);
+    ctx.beginPath();
+    ctx.moveTo(p.x-p.dx*size+p.dy*size*.65,p.y-p.dy*size-p.dx*size*.65);
+    ctx.lineTo(p.x,p.y);
+    ctx.lineTo(p.x-p.dx*size-p.dy*size*.65,p.y-p.dy*size+p.dx*size*.65);
+    ctx.strokeStyle=rgba(hex(col),alpha*fade);ctx.lineWidth=lw;ctx.stroke();
+  }
+  ctx.restore();
+}
+function routeSmooth(pts){
+  ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+  if(pts.length===2){ctx.lineTo(pts[1][0],pts[1][1]);return}
+  for(let i=1;i<pts.length-1;i++){
+    const nx=(pts[i][0]+pts[i+1][0])*.5,ny=(pts[i][1]+pts[i+1][1])*.5;
+    ctx.quadraticCurveTo(pts[i][0],pts[i][1],nx,ny);
+  }
+  const e=pts[pts.length-1];ctx.lineTo(e[0],e[1]);
+}
+function routeArrow(q,sz,col,a){
+  ctx.beginPath();
+  ctx.moveTo(q.x+q.dx*sz,q.y+q.dy*sz);
+  ctx.lineTo(q.x-q.dx*sz*.7-q.dy*sz*.72,q.y-q.dy*sz*.7+q.dx*sz*.72);
+  ctx.lineTo(q.x-q.dx*sz*.7+q.dy*sz*.72,q.y-q.dy*sz*.7-q.dx*sz*.72);
+  ctx.closePath();ctx.fillStyle=rgba(hex(col),a);ctx.fill();
+  ctx.strokeStyle=`rgba(255,255,255,${a*.7})`;ctx.lineWidth=.8;ctx.stroke();
+}
+function routeNode(pt,col,active,end){
+  const k=hex(col),pulse=active?(Math.sin(time*2.8)+1)*.5:0;
+  if(active)glow(pt[0],pt[1],end?32:22,col,end?.46:.3,.9);
+  if(end&&active){
+    ctx.beginPath();ctx.arc(pt[0],pt[1],15+pulse*7,0,7);
+    ctx.strokeStyle=rgba(k,.24*(1-pulse));ctx.lineWidth=1;ctx.stroke();
+    ctx.beginPath();ctx.arc(pt[0],pt[1],9+pulse*4,0,7);
+    ctx.strokeStyle=rgba(k,.5);ctx.lineWidth=1.4;ctx.stroke();
+  }
+  ctx.beginPath();ctx.arc(pt[0],pt[1],end?5.4:4,0,7);ctx.fillStyle=rgba(k,active?.95:.35);ctx.fill();
+  ctx.beginPath();ctx.arc(pt[0],pt[1],end?2.2:1.6,0,7);ctx.fillStyle=`rgba(255,255,255,${active?.95:.4})`;ctx.fill();
+}
+function drawRoutes(pl,stageIx){
+  const list=pl.routes.map((r,i)=>({r,i})).filter(o=>o.r.at<=stageIx+.001)
+    .sort((a,b)=>((a.r.at===stageIx)?1:0)-((b.r.at===stageIx)?1:0)||a.r.at-b.r.at);
+  for(const {r} of list){
+    const active=r.at>=stageIx-.001;
+    const pts=r.pts.map(p=>P(p[0],p[1],p[2]+.06));
+    if(pts.length<2)continue;
+    const k=hex(r.col||'#4fd1ff'),mode=r.mode??1,fl=r.flow??.5;
+    let total=0;for(let i=1;i<pts.length;i++)total+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+    const gap=active?(mode===2?52:48):86;
+    const spd=active?(mode===2?190+120*fl:110+70*fl):36+20*fl;
+    const off=(time*spd+r.pts.length*23)%gap;
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    routeSmooth(pts);
+    ctx.strokeStyle=`rgba(0,0,0,${active?.55:.22})`;ctx.lineWidth=active?12:8;ctx.stroke();
+    ctx.strokeStyle=rgba(k,active?.14:.045);ctx.lineWidth=active?16:9;ctx.stroke();
+    ctx.strokeStyle=rgba(k,active?.30:.085);ctx.lineWidth=active?6.5:4;ctx.stroke();
+    ctx.strokeStyle=rgba(k,active?.92:.26);ctx.lineWidth=active?2.4:1.1;ctx.stroke();
+    if(active){ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=.8;ctx.stroke()}
+    for(let d=off;d<total;d+=gap){
+      const q=along(pts,d),fade=clamp(Math.min(d/(gap*.75),(total-d)/(gap*.75)),0,1);
+      const a=(active?.95:.16)*fade;if(a<=.01)continue;
+      ctx.beginPath();ctx.moveTo(q.x-q.dx*(mode===2?18:12),q.y-q.dy*(mode===2?18:12));ctx.lineTo(q.x,q.y);
+      ctx.strokeStyle=rgba(k,a*.35);ctx.lineWidth=active?3.4:1.6;ctx.stroke();
+      if(active)glow(q.x,q.y,mode===2?17:20,r.col,a*.55,.85);
+      ctx.beginPath();ctx.arc(q.x,q.y,active?(mode===2?2.5:2.9):1.4,0,7);
+      ctx.fillStyle=mode===2?`rgba(255,255,255,${a})`:rgba(mixc(r.col||'#4fd1ff','#ffffff',.45),a);ctx.fill();
+    }
+    if(active){
+      [0.62,0.93].forEach((u,i)=>{const q=along(pts,total*u);routeArrow(q,i?.9:7,r.col,i?.86:.52)});
+    }
+    routeNode(pts[0],r.col,active,false);
+    routeNode(pts[pts.length-1],r.col,active,true);
+    ctx.restore();
+  }
+}
+function drawFocus(pl,stageIx){
+  const f=pl.focus&&pl.focus[stageIx];if(!f)return;
+  for(const [x,y,w,d] of (Array.isArray(f[0])?f:[f])){
+    fillW([[x,y,.04],[x+w,y,.04],[x+w,y+d,.04],[x,y+d,.04]],'rgba(255,181,71,.05)');
+    ctx.save();ctx.setLineDash([9,9]);ctx.lineDashOffset=-time*16;
+    lineW([[x,y,.04],[x+w,y,.04],[x+w,y+d,.04],[x,y+d,.04]],'rgba(255,181,71,.62)',1.2,true);
+    ctx.restore();
+    const a=P(x,y,.05),b=P(x+w,y,.05),c=P(x+w,y+d,.05),e=P(x,y+d,.05),s=.24;
+    const bracket=(p,q,r)=>{
+      ctx.beginPath();ctx.moveTo(lerp(p[0],q[0],s),lerp(p[1],q[1],s));ctx.lineTo(p[0],p[1]);ctx.lineTo(lerp(p[0],r[0],s),lerp(p[1],r[1],s));
+      ctx.strokeStyle='rgba(255,198,110,.92)';ctx.lineWidth=2;ctx.stroke();
+    };
+    bracket(a,b,e);bracket(b,a,c);bracket(c,b,e);bracket(e,a,c);
+    const scan=(time*.26)%1,ys=lerp(y,y+d,scan);
+    lineW([[x,ys,.05],[x+w,ys,.05]],'rgba(255,205,135,.16)',1.2);
+    const p=P(x+w/2,y+d/2,.04);ctx.save();ctx.globalCompositeOperation='lighter';glow(p[0],p[1],w*T*1.1,'#ffb547',.075,.5);ctx.restore();
+  }
+}
+
+/* ================= SHARED SCENE HELPERS ================= */
+const C_W='#4fd1ff', C_E='#ffb547', C_OK='#3ee6a0', C_R='#ff7a5c', C_G='#9ad36a';
+const OBJ=[];
+const add=(d,fn)=>OBJ.push([d,fn]);
+const flush=()=>{OBJ.sort((a,b)=>a[0]-b[0]);for(const o of OBJ)o[1]();OBJ.length=0};
+function scatter(n,seed,x0,y0,x1,y1,ex){
+  const r=rng(seed),out=[];let guard=0;
+  while(out.length<n&&guard++<1200){
+    const x=x0+r()*(x1-x0),y=y0+r()*(y1-y0);
+    if(ex&&ex(x,y))continue;
+    if(out.some(t=>Math.hypot(t[0]-x,t[1]-y)<.72))continue;
+    out.push([x,y,.62+r()*.5,r()]);
+  }
+  return out;
+}
+const inRect=(x,y,r,m=0)=>x>r[0]-m&&x<r[2]+m&&y>r[1]-m&&y<r[3]+m;
+function road(pts,w=1.1,col='#2b2f33'){
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1],.012);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});
+  ctx.strokeStyle=col;ctx.lineWidth=w*T*.42;ctx.stroke();
+  ctx.strokeStyle='rgba(255,220,150,.06)';ctx.lineWidth=1;ctx.stroke();
+  ctx.lineCap='butt';
+}
+function heap(x,y,w,d,h,col='#23252b'){
+  const x1=x+w,y1=y+d,zt=h;
+  fillW([[x,y,0],[x+w*.18,y,0],[x+w*.5,y+d*.5,zt],[x+w*.18,y+d,0]],shade(col,.55));
+  fillW([[x+w*.18,y,0],[x+w*.82,y,0],[x+w*.5,y+d*.5,zt]],shade(col,1.05));
+  fillW([[x+w*.82,y,0],[x+w,y,0],[x+w*.5,y+d*.5,zt]],shade(col,.7));
+  fillW([[x+w*.18,y+d,0],[x+w*.82,y+d,0],[x+w*.5,y+d*.5,zt]],shade(col,.8));
+  ctx.save();pathW([[x+w*.18,y,0],[x+w*.82,y,0],[x+w*.5,y+d*.5,zt]]);ctx.clip();
+  const r=rng(9);for(let i=0;i<26;i++){const u=r(),v=r()*.5;glowW(x+w*.2+u*w*.6,y+d*v,zt*.6,4,'#000000',.25,.6)}
+  ctx.restore();
+}
+function town(list,x0,y0,cols,rows,lit,seed){
+  const H=[],P=[];
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const r=rng(seed+i*17+j*53);
+    const x=x0+i*1.18+r()*.16,y=y0+j*1.24+r()*.18;
+    if(list.some(q=>inRect(x,y,q,.1)))continue;
+    H.push([x,y,.62+r()*.32,r()+i*.13]);
+  }
+  H.forEach((h,i)=>add(h[0]+h[1],()=>house(h[0],h[1],0,h[2],i,lit)));
+  const py=y0+rows*1.24*.5;
+  [x0-.55,x0+cols*1.18-.1].forEach((px,i)=>{if(px>0&&px<18)add(px+py+.2,()=>pole(px,py,0,lit))});
+}
+function treesAdd(list){list.forEach(t=>add(t[0]+t[1],()=>tree(t[0],t[1],0,t[2],t[3])))}
+function wires(pts,sag,col,lw){for(let i=1;i<pts.length;i++)catenary(pts[i-1],pts[i],sag,col,lw)}
+
+/* ================= PLTA ================= */
+const PLTA={
+id:'plta',code:'PLTA',c:C_W,short:'Air',
+full:'Pembangkit Listrik Tenaga Air',sub:'Dari air waduk sampai listrik di rumah',
+cam0:[8.4,6.2,2.2,1.2],
+scene(st){
+  const wl=.34+.56*(st.level||0);
+  ground(.4,.3,7.2,10.8,'#1b3a28');
+  ground(8.0,.4,9.4,6.1,'#1c3826');
+  // reservoir: earth banks, water sits below the crest
+  box(.35,.55,0,.3,10.5,1.15,'#4a4a3c',{hl:0});
+  box(.3,10.8,0,6.95,.3,1.15,'#454636',{hl:0});
+  box(.3,.4,0,6.85,.3,1.1,'#414233',{hl:0});
+  const wA=P(1.0,2.0,wl),wB=P(6.8,9.6,wl);
+  const wg=ctx.createLinearGradient(wA[0],wA[1],wB[0],wB[1]);
+  wg.addColorStop(0,'#0a2b3f');wg.addColorStop(.45,'#10506d');wg.addColorStop(1,'#0a2b3f');
+  fillW([[.68,.88,wl],[6.9,.88,wl],[6.9,10.72,wl],[.68,10.72,wl]],wg);
+  ctx.save();pathW([[.68,.88,wl],[6.9,.88,wl],[6.9,10.72,wl],[.68,10.72,wl]]);ctx.clip();
+  ctx.setLineDash([9,17]);
+  for(let i=0;i<4;i++){const o=.55+i*.34;ctx.lineDashOffset=-time*(10+30*st.flow)-i*9;
+    lineW([[.6+o,1.1,wl],[7.0,1.1,wl]],`rgba(150,225,255,${.08+.14*st.flow})`,1.2)}
+  ctx.setLineDash([]);
+  for(let i=0;i<26;i++){const r=rng(31+i)();lineW([[.8,1+r*9.4,wl],[6.9,1+r*9.4,wl]],'rgba(120,200,240,.055)',1)}
+  ctx.restore();
+  // shoreline highlight along the inner bank
+  lineW([[.7,.9,wl],[6.88,.9,wl],[6.88,10.7,wl]],'rgba(170,235,255,.22)',1);
+  // dam: concrete body + sloped downstream face + crest walkway
+  box(6.9,.45,0,.8,10.5,1.25,'#6e6a60',{hl:.5});
+  fillW([[7.7,.45,1.25],[8.5,.45,.06],[8.5,10.95,.06],[7.7,10.95,1.25]],'#5b574d');
+  for(let i=0;i<5;i++){const t=i/4;lineW([[7.7,10.6-t*9.9,1.2],[8.48,10.6-t*9.9,.08]],'rgba(0,0,0,.18)',1.2)}
+  fillW([[6.86,.5,1.27],[7.72,.5,1.27],[7.72,10.9,1.27],[6.86,10.9,1.27]],'#8f8c81');
+  lineW([[6.88,.55,1.3],[6.88,10.85,1.3]],'#a8a59a',1.2);
+  lineW([[7.7,.55,1.3],[7.7,10.85,1.3]],'#a8a59a',1.2);
+  for(let i=0;i<7;i++)lineW([[6.88,1.0+i*1.55,1.3],[7.7,1.0+i*1.55,1.3]],'#77746a',1);
+  // spillway notch at far end
+  fillW([[7.72,9.0,1.24],[8.5,9.0,.06],[8.5,10.1,.06],[7.72,10.1,1.24]],'#4c4841');
+  // intake tower
+  box(6.6,4.6,.9,.75,.9,.85,'#8a8f8a');
+  box(6.68,4.68,1.75,.55,.55,.5,'#b04b3a');
+  if(st.gate>.05)lineW([[6.8,5.05,.05],[6.8,5.05,.9]],'rgba(120,230,255,.8)',3);
+  // spillway sheet when flowing
+  if(st.flow>.35){ctx.save();ctx.globalAlpha=.32;fillW([[8.5,9.0,.08],[8.5,10.1,.08],[8.72,10.2,0],[8.72,8.9,0]],'#7fd8ff');ctx.restore()}
+  // tailrace + river
+  road([[11.55,5.1],[12.2,5.35],[13.2,6.1]],1.5,'#134a63');
+  const rv=[[11.2,6.7],[13.0,6.3],[15.0,6.7],[18.0,6.25]];
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();rv.forEach((p,i)=>{const q=P(p[0],p[1],.02);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});
+  ctx.strokeStyle='#173a2b';ctx.lineWidth=1.9*T*.42;ctx.stroke();
+  ctx.strokeStyle='#0e4660';ctx.lineWidth=1.45*T*.42;ctx.stroke();
+  ctx.save();ctx.beginPath();rv.forEach((p,i)=>{const q=P(p[0],p[1],.03);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});
+  ctx.strokeStyle='rgba(120,215,255,.5)';ctx.lineWidth=1.2;ctx.setLineDash([6,14]);ctx.lineDashOffset=-time*(12+50*st.flow);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+  ctx.lineCap='butt';
+  // penstock
+  pipe([[7.7,5.05,1.18],[8.55,5.05,.6],[9.1,5.15,.35]],.45,'#8494a0');
+  box(8.15,4.93,.1,.2,.24,.55,'#4e5a64');box(8.72,4.98,.1,.2,.24,.34,'#4e5a64');
+  flowPath([[7.78,5.05,1.16],[8.55,5.05,.62],[9.06,5.15,.4]],'#bff1ff',{a:.62,size:2.2,gap:11,speed:55+80*(st.flow||0)});
+  // pressure dial on the penstock elbow
+  (()=>{const p=P(8.12,4.82,.92),r=8;
+    ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fillStyle='#1a2633';ctx.fill();
+    ctx.strokeStyle='#b9c6d2';ctx.lineWidth=1.4;ctx.stroke();
+    const a=lerp(-2.2,2.2,clamp((st.bar||0)/12,0,1));
+    ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+Math.cos(a)*5.4,p[1]+Math.sin(a)*5.4);
+    ctx.strokeStyle=st.bar>1?'#ffb547':'#6f819b';ctx.lineWidth=1.2;ctx.stroke();
+  })();
+  // tailrace ripples when water leaves the draft tube
+  if((st.flow||0)>.2){ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<4;i++){const q=P(11.4+i*.35,5.55+i*.12,.06);
+      ctx.beginPath();ctx.ellipse(q[0],q[1],(12+i*7)*(0.6+.4*Math.sin(time*1.8+i)),(4+i*2),0,0,7);
+      ctx.strokeStyle=`rgba(150,225,255,${.16*(st.flow||0)})`;ctx.lineWidth=1;ctx.stroke()}
+    ctx.restore()}
+  // powerhouse
+  add(11.9,()=>{
+    shadowW(10.3,6.9,0,90,.5);
+    const xr=st.xray,wa=lerp(1,.12,xr);
+    if(xr>.02)drawTurbine(9.9,5.2,xr);
+    box(9.0,3.6,0,2.45,3.2,1.85,'#41556a',{a:wa});
+    if(wa>.1){
+      // roof: ridge + parapet so the hall reads as a building, not a block
+      ctx.globalAlpha=wa;
+      fillW([[8.92,3.52,1.85],[11.53,3.52,1.85],[11.53,6.88,1.85],[8.92,6.88,1.85]],'#37495c');
+      lineW([[9.0,3.6,2.02],[11.45,3.6,2.02],[11.45,6.8,2.02],[9.0,6.8,2.02]],'#5c7a92',1);
+      ctx.globalAlpha=1;
+      box(9.1,3.7,1.85,2.25,3.0,.22,'#2f4052',{a:wa});
+      // service door + lit windows on the downstream wall
+      fillW([[9.9,6.8,.05],[10.35,6.8,.05],[10.35,6.8,1.05],[9.9,6.8,1.05]],'#1b2632');
+      for(let i=0;i<3;i++){
+        const wx=10.55+i*.28;
+        fillW([[wx,6.8,.85],[wx+.18,6.8,.85],[wx+.18,6.8,1.35],[wx,6.8,1.35]],`rgba(255,196,120,${.5*st.town+.12})`);
+      }
+      for(let i=0;i<4;i++)lineW([[11.45,4.0+i*.7,.1],[11.45,4.0+i*.7,1.7]],'rgba(255,190,120,.10)',1);
+      fillW([[11.45,3.7,1.3],[11.45,4.6,1.3],[11.45,4.6,.2],[11.45,3.7,.2]],'#1b2632');
+      if(st.gen>.2){ctx.save();ctx.globalCompositeOperation='lighter';glowW(11.4,4.4,.9,46,'#ffb547',.16*st.gen,.7);ctx.restore()}}
+  });
+  // switchyard
+  add(15.4,()=>{
+    ground(12.1,1.0,3.5,3.2,'#2a3236',{grid:5});
+    transformer(13.0,1.5,.02,1,st.excite);
+    for(let i=0;i<3;i++)lineW([[12.35,2.9+i*.28,.02],[15.2,2.9+i*.28,.02]],'#9aa7b4',1);
+    for(let i=0;i<3;i++){lineW([[12.4+i*.2,2.7,.02],[12.4+i*.2,2.7,1.2]],'#7f8b98',1);
+      glowW(12.4+i*.2,2.7,1.25,16,st.grid>.5?'#ffb547':'#6f819b',.25*Math.max(st.grid,.12))}
+    if(st.grid>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(13.4,2.3,1.4,60,'#ffb547',.14*st.grid,.6);ctx.restore()}
+  });
+  add(16.6,()=>pylon(15.9,4.9,0,5.3,'#93a5b8',1));
+  add(17.6,()=>{
+    ground(13.9,9.1,3.3,2.2,'#2a3236',{grid:4});
+    transformer(14.3,9.5,.02,.9,st.grid);
+    for(let i=0;i<3;i++)lineW([[14.6+i*.4,9.9,.02],[14.6+i*.4,9.9,1.1]],'#8b98a5',1.2);
+    if(st.town>.5){ctx.save();ctx.globalCompositeOperation='lighter';glowW(15.4,10.2,.8,40,'#ffb547',.18*st.town,.7);ctx.restore()}
+  });
+  town([],10.2,10.9,3,2,st.town,3);
+  treesAdd(scatter(16,41,1.0,11.6,18,13.8,(x,y)=>x<10.6&&y<13.2));
+  treesAdd(scatter(12,52,14.0,.4,17.9,3.6));
+  treesAdd(scatter(8,63,11.8,4.2,13.8,5.9));
+  flush();
+  wires([[15.9,4.9,4.5],[15.4,10.2,1.05]],.55,'rgba(150,170,190,.5)',1);
+  wires([[15.9,4.9,5.1],[13.4,2.9,1.25]],.4,'rgba(150,170,190,.4)',.9);
+  if(st.town>.3){for(let i=0;i<4;i++){const hx=10.4+i*1.18;wires([[hx+ .3,11.3,1.5],[hx+1.4,11.3,1.5]],.06,'rgba(120,140,160,.35)',.8)}}
+},
+labels:[
+ {id:'res',nm:'Waduk',at:()=>[3.0,4.4,.9+.5*st.level],step:0,v:()=>`Muka air ${Math.round(st.level*100)}%`},
+ {id:'int',nm:'Intake',at:()=>[6.9,5.05,2.2],step:1,v:()=>`Bukaan ${Math.round(st.gate*100)}%`},
+ {id:'pen',nm:'Pipa pesat',at:()=>[8.5,5.05,1.05],step:2,v:()=>`${fmt(st.bar,1)} bar`},
+ {id:'ph',nm:'Rumah pembangkit',at:()=>[10.2,5.2,2.1],step:-1,v:()=>`${Math.round(st.rpm)} RPM`,hide:()=>st.xray>.5},
+ {id:'tur',nm:'Turbin Francis',at:()=>[9.7,6.0,.6],step:3,v:()=>`${Math.round(st.rpm)} RPM`,hide:()=>st.xray<.5},
+ {id:'gen',nm:'Generator',at:()=>[10.4,4.7,1.95],step:4,v:()=>st.gen>.4?`${fmt(st.kV,1)} kV · 50 Hz`:'Belum dieksitasi'},
+ {id:'trf',nm:'Trafo step-up',at:()=>[13.4,2.1,1.5],step:5,v:()=>st.grid>.5?'13,8 → 150 kV':'Siaga'},
+ {id:'twr',nm:'Menara SUTT',at:()=>[15.9,4.9,5.3],step:5,v:()=>st.grid>.2?`150 kV · ${fmt(st.P,0)} MW`:'Belum bertegangan'},
+ {id:'gi',nm:'Gardu induk',at:()=>[15.4,10.2,1.5],step:6,v:()=>st.grid>.6?'150 → 20 kV':'Menunggu'},
+ {id:'twn',nm:'Rumah warga',at:()=>[11.2,11.6,1.15],step:6,v:()=>st.town>.5?'220 V · menyala':'Gelap'},
+],
+focus:[[1.4,2.4,4.2,6.4],[6.3,4.2,1.6,2.2],[7.4,4.4,2.2,1.6],[9.0,3.6,2.5,3.2],[9.0,3.6,2.5,3.2],[12.1,1.0,3.5,3.2],[11.6,10.6,4.6,2.8]],
+routes:[
+ {pts:[[1.4,4.2,.86],[4.0,4.6,.86],[6.5,5.0,.92],[7.4,5.1,.86],[8.4,5.1,.35]],col:C_W,mode:0,at:1,flow:.6},
+ {pts:[[9.2,5.2,.4],[9.9,5.1,.45],[10.6,4.8,1.2]],col:C_E,mode:2,at:4,flow:.7},
+ {pts:[[10.6,4.8,1.2],[11.6,4.2,1.1],[12.9,3.0,1.2],[13.4,2.6,1.3]],col:C_E,mode:2,at:5,flow:.8},
+ {pts:[[13.6,2.6,1.4],[14.6,3.6,2.6],[15.6,4.6,4.6],[15.6,8.6,2.4],[15.4,9.8,1.1]],col:C_E,mode:2,at:5,flow:.8},
+ {pts:[[15.2,10.2,1.0],[14.0,11.0,.9],[12.6,11.5,.6]],col:C_E,mode:2,at:6,flow:.6},
+ {pts:[[11.55,5.15,.06],[12.4,5.5,.06],[13.2,6.3,.06]],col:C_OK,mode:0,at:3,flow:.5},
+],
+steps:[
+ {k:'Sumber',name:'Waduk',c:C_W,title:'Air tertampung di waduk',
+  body:'Bendungan menahan aliran sungai sehingga muka air naik <b>120 m</b> di atas saluran buang. Selisih tinggi ini disebut <b>head</b>, dan di situlah energi potensial tersimpan menunggu dipakai.',
+  fact:'Satu meter kubik air yang turun 120 m membawa 1,18 MJ, sekitar 0,33 kWh. Energi per liternya kecil, karena itu PLTA butuh debit sangat besar.',
+  cam:[7.6,6.0,2.4,1.15],m:{H:120,Q:0,P:0,rpm:0,kV:0,bar:0,f:0},
+  s:{level:.88,gate:0,flow:0,spin:0,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Intake',name:'Intake',c:C_W,title:'Pintu intake dibuka',
+  body:'Operator mengangkat pintu intake. Air melewati <b>saringan sampah</b> lalu mengisi pipa pesat perlahan. Sudu pengarah di turbin masih tertutup, jadi pipa terisi penuh tanpa aliran.',
+  fact:'Pipa diisi bertahap agar udara sempat keluar lewat katup udara. Pengisian mendadak bisa memicu lonjakan tekanan.',
+  cam:[7.4,6.2,2.0,1.55],m:{H:120,Q:3,P:0,rpm:0,kV:0,bar:11.8,f:0},
+  s:{level:.86,gate:1,flow:.25,spin:0,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Tekanan',name:'Pipa pesat',c:C_W,title:'Air bertekanan menuruni pipa pesat',
+  body:'Pipa baja berdiameter 5,5 m membawa air ke rumah pembangkit. Di ujung bawah tekanannya ρ·g·h ≈ <b>11,8 bar</b>. Sudu pengarah dibuka sedikit dan poros turbin mulai berputar.',
+  fact:'Menutup aliran terlalu cepat memicu palu air (water hammer), lonjakan tekanan yang bisa merobek pipa. Karena itu sudu digerakkan perlahan.',
+  cam:[8.8,5.6,1.9,1.6],m:{H:119,Q:14,P:0,rpm:140,kV:0,bar:11.6,f:0},
+  s:{level:.855,gate:1,flow:1,spin:.2,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Mekanik',name:'Turbin',c:C_OK,title:'Runner Francis berputar',
+  body:'Mode X-ray. <b>Rumah keong</b> membagi air merata ke sekeliling runner, <b>sudu pengarah</b> mengatur debit, lalu air mendorong sudu runner dan keluar lewat draft tube. Tanpa beban, 12 m³/s cukup menahan putaran 300 RPM.',
+  fact:'300 RPM bukan angka acak. Generator 20 kutub harus berputar n = 120·f/p = 120 × 50/20 = 300 RPM supaya frekuensinya 50 Hz.',
+  cam:[10.0,5.2,1.4,1.9],m:{H:119,Q:40,P:0,rpm:298,kV:0,bar:11.4,f:0},
+  s:{level:.855,gate:1,flow:1,spin:1,gen:0,excite:0,grid:0,town:0,xray:1}},
+ {k:'Listrik',name:'Generator',c:C_E,title:'Generator dieksitasi',
+  body:'Arus eksitasi dialirkan ke rotor. Medan magnet berputar memotong kumparan stator dan membangkitkan tegangan <b>13,8 kV</b> pada 50 Hz. Daya naik mengikuti pembukaan sudu pengarah.',
+  fact:'Frekuensi dijaga 50 Hz dengan mengatur debit. Beban naik sedikit saja, putaran ikut turun, lalu governor membuka sudu lebih lebar.',
+  cam:[10.2,4.8,1.9,1.75],m:{H:119,Q:75,P:62,kV:13.8,bar:11.2,f:50},
+  s:{level:.855,gate:1,flow:1,spin:1,gen:1,excite:1,grid:0,town:0,xray:1}},
+ {k:'Jaringan',name:'Trafo & SUTT',c:C_E,title:'Trafo menaikkan tegangan ke 150 kV',
+  body:'Trafo step-up menaikkan 13,8 kV menjadi <b>150 kV</b> agar arus kecil dan rugi saluran turun. Lewat busbar, daya masuk ke menara SUTT dan menyeberangi lembah.',
+  fact:'Rugi saluran = I²R. Menaikkan tegangan 10 kali menurunkan arus 10 kali, sehingga rugi daya turun menjadi seperseratus.',
+  cam:[13.2,4.4,2.0,1.5],m:{H:119,Q:95,P:95,kV:150,bar:11,f:50},
+  s:{level:.85,gate:1,flow:1,spin:1,gen:1,excite:1,grid:1,town:0,xray:0}},
+ {k:'Warga',name:'Gardu & rumah',c:C_OK,title:'Listrik sampai ke rumah warga',
+  body:'Gardu induk menurunkan 150 kV ke 20 kV, lalu trafo distribusi menurunkannya lagi ke <b>220 V</b>. Lampu di rumah menyala, air buang sudah kembali ke sungai.',
+  fact:'Dari energi air sampai lampu menyala, efisiensi total PLTA modern sekitar 85–90%. Airnya sendiri tidak habis, hanya dipakai lalu dikembalikan.',
+  cam:[11.0,9.6,1.8,1.35],m:{H:120,Q:95,P:95,kV:150,bar:11,f:50},
+  s:{level:.88,gate:1,flow:1,spin:1,gen:1,excite:1,grid:1,town:1,xray:0}},
+],
+chain:[['Potensial',C_W],['Tekanan',C_W],['Mekanik',C_OK],['Listrik',C_E],['Jaringan',C_E]],
+chainOf:[0,0,1,2,3,3,4],
+routeNames:[['Waduk',C_W],['Intake',C_W],['Pipa pesat',C_W],['Turbin',C_OK],['Generator',C_E],['Trafo',C_E],['SUTT',C_E],['Gardu induk',C_E],['Rumah',C_OK]],
+range:[[0,0],[1,1],[2,2],[3,3],[4,4],[5,6],[7,8]],
+next:['Air akan dialirkan ke pintu intake di sisi bendungan.',
+ 'Air meluncur turun lewat pipa pesat ke rumah pembangkit di kaki bendungan.',
+ 'Di ujung pipa air memutar runner turbin Francis.',
+ 'Poros turbin memutar generator di atasnya; air buang kembali ke sungai.',
+ 'Tegangan 13,8 kV naik ke 150 kV di trafo switchyard.',
+ 'Menara SUTT membawa 150 kV menyeberangi lembah menuju gardu induk.',
+ 'Siklus lengkap: air kembali ke sungai, listrik sampai ke rumah.'],
+mets:[
+ {k:'H',l:'Head',u:'m',d:0,max:130,c:C_W},
+ {k:'Q',l:'Debit',u:'m³/s',d:0,max:100,c:C_W},
+ {k:'bar',l:'Tekanan pipa',u:'bar',d:1,max:12,c:C_W},
+ {k:'rpm',l:'Putaran',u:'RPM',d:0,max:300,c:C_OK},
+ {k:'P',l:'Daya listrik',u:'MW',d:1,max:100,c:C_E},
+ {k:'kV',l:'Tegangan',u:'kV',d:1,max:150,c:C_E}],
+hot:{1:['H'],2:['Q','bar'],3:['bar','Q'],4:['rpm','Q'],5:['P','kV'],6:['kV'],7:['P']},
+fx:{h:'Daya dari air',s:'P = ρ·g·Q·H',AL:'Daya hidraulik',BL:'Listrik keluar',
+ eq:st=>`<i>P</i><sub>hidro</sub> = 1000 × 9,81 × ${fmt(st.Q,0)} × ${fmt(st.H,0)}`,
+ A:st=>[fmt(1000*9.81*st.Q*st.H/1e6,1),'MW'],B:st=>[fmt(st.P,1),'MW'],
+ eff:st=>{const a=1000*9.81*st.Q*st.H/1e6;return a>1?[clamp(st.P/a,0,1),Math.round(clamp(st.P/a,0,1)*100)+'%','sisanya rugi gesek & panas']:[0,'—','menunggu debit']}},
+src:'Angka contoh PLTA 100 MW kelas menengah: head 120 m, pipa pesat Ø5,5 m, turbin Francis 300 RPM, generator 20 kutub, 50 Hz.'
+};
+function drawTurbine(cx,cy,xr){
+  const a=clamp(xr*1.4,0,1);
+  ctx.globalAlpha=a;
+  ell(cx,cy,.02,1.42,'#2a3745',shade('#7b8b9b',1.5,.5),1);
+  ell(cx,cy,.06,1.18,'#1e2b38');
+  // spiral casing ring around the runner
+  ell(cx,cy,.12,1.24,null,shade('#93a3b3',1.25,.75),5.5);
+  ell(cx,cy,.12,1.24,null,shade('#c9d6e2',1.6,.35),1.4);
+  // guide vanes
+  for(let i=0;i<24;i++){const th=i/24*Math.PI*2;
+    const p=P(cx+Math.cos(th)*1.0,cy+Math.sin(th)*1.0,.14);
+    ctx.beginPath();ctx.ellipse(p[0],p[1],3.6,2.2,th,0,7);ctx.fillStyle='#8fa0b0';ctx.fill()}
+  // runner blades
+  for(let i=0;i<14;i++){const th=-ang*.9+i/14*Math.PI*2;
+    const p=P(cx+Math.cos(th)*.68,cy+Math.sin(th)*.68,.2);
+    ctx.beginPath();ctx.ellipse(p[0],p[1],7.4,4,th,0,7);
+    const bg=ctx.createLinearGradient(p[0]-5,p[1]-3,p[0]+5,p[1]+3);
+    bg.addColorStop(0,'#e2ecf5');bg.addColorStop(1,'#7e90a0');ctx.fillStyle=bg;ctx.fill();
+    ctx.strokeStyle='rgba(20,30,40,.5)';ctx.lineWidth=.6;ctx.stroke()}
+  ell(cx,cy,.14,.55,'#2b3946',shade('#c9d6e2',1.2,.8),1);
+  cyl(cx,cy,.14,1.9,.2,'#93a3b3');
+  ell(cx,cy,1.9,.62,'#7b8b9b');
+  for(let i=0;i<10;i++){const th=-ang*.5+i/10*Math.PI*2;const p=P(cx+Math.cos(th)*.5,cy+Math.sin(th)*.5,1.72);
+    ctx.beginPath();ctx.arc(p[0],p[1],3,0,7);ctx.fillStyle=i%2?'#ffb547':'#7a6238';ctx.fill()}
+  if(st.gen>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(cx,cy,1.85,55,'#ffb547',.22*st.gen,.6);ctx.restore()}
+  ctx.globalAlpha=1;
+}
+
+/* ================= PLTU ================= */
+function belt(a,b,col='#31383f'){
+  const A=P(a[0],a[1],a[2]),B=P(b[0],b[1],b[2]);
+  const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*5,ny=dx/L*5;
+  ctx.beginPath();ctx.moveTo(A[0]+nx,A[1]+ny);ctx.lineTo(B[0]+nx,B[1]+ny);
+  ctx.lineTo(B[0]-nx,B[1]-ny);ctx.lineTo(A[0]-nx,A[1]-ny);ctx.closePath();
+  ctx.fillStyle=shade(col,.8);ctx.fill();
+  ctx.strokeStyle=shade(col,1.5,.5);ctx.lineWidth=1;ctx.stroke();
+  ctx.save();ctx.clip();
+  ctx.setLineDash([5,11]);ctx.lineDashOffset=-time*60*(.4+st.fuel||0);
+  ctx.strokeStyle='rgba(255,190,120,.4)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+}
+const PLTU={
+id:'pltu',code:'PLTU',c:'#ff9f5c',short:'Uap',
+full:'Pembangkit Listrik Tenaga Uap',sub:'Dari batu bara sampai listrik di rumah',
+cam0:[8.6,6.0,1.8,1.15],
+scene(st){
+  ground(.9,6.9,4.6,5.6,'#22242a',{grid:4});
+  ground(5.5,3.2,6.4,4.2,'#3a3d3f');
+  ground(12.0,7.2,3.5,2.8,'#2a3236',{grid:4});
+  ground(6.2,10.6,4.4,2.9,'#1f3324');
+  road([[5.3,9.8],[9.2,10.1],[13.6,9.9],[15.6,9.4]],1.0);
+  road([[8.4,9.9],[8.5,11.0]],.8);
+  heap(1.4,7.6,3.0,3.0,1.9,'#2b2e35');
+  // coal handling
+  add(8.4,()=>{
+    cxSt(2.6,10.9,()=>box(2.45,10.7,0,.5,.5,.9,'#5b6672'));
+    cxSt(6.6,6.4,()=>box(3.1,9.4,0,.24,.9,.5,'#4a5560'));
+    belt([3.2,9.4,1.35],[5.9,6.7,2.9]);
+    belt([3.1,9.9,1.35],[5.85,7.15,2.9]);
+    for(let i=1;i<4;i++){const u=i/4,x=lerp(3.2,5.9,u),y=lerp(9.4,6.7,u),z=lerp(1.35,2.9,u);
+      lineW([[x,y,z],[x,y,.15]],'#3e4852',1.4);lineW([[x,y,z-.08],[x+.35,y,z-.08]],'#596572',1)}
+    // coal lumps catching the stockpile light
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<18;i++){const r=rng(120+i)();glowW(1.8+r*2.2,7.9+rng(200+i)()*2.4,.6+r*1.1,5,'#ffb070',.10+.1*r,.7)}
+    ctx.restore();
+  });
+  add(10.2,()=>{
+    shadowW(7.9,6.6,0,90,.45);
+    const xr=st.xray,wa=lerp(1,.12,xr);
+    if(xr>.02)drawFurnace(7.2,4.9,xr);
+    box(6.1,3.4,0,2.2,2.8,3.0,'#46586b',{a:wa});
+    if(wa>.1){
+      for(let i=0;i<5;i++)lineW([[6.1,3.6+i*.5,.2],[6.1,3.6+i*.5,2.8]],'rgba(0,0,0,.22)',1.4);
+      for(let i=0;i<3;i++){for(let j=0;j<3;j++){
+        fillW([[8.3,3.9+j*.8,.5+i*.85],[8.3,4.35+j*.8,.5+i*.85],[8.3,4.35+j*.8,.95+i*.85],[8.3,3.9+j*.8,.95+i*.85]],`rgba(255,190,120,${.14+.5*st.burn})`)}}
+      box(6.4,3.6,3.0,.7,1.1,.5,'#5d6d7d',{a:wa});
+      box(7.8,5.3,3.0,.5,.7,.35,'#5d6d7d',{a:wa});
+    }
+  });
+  add(8.0,()=>chimney(7.0,2.7,0,6.4,.52,'#8b96a2',st.burn,st.burn));
+  add(12.6,()=>{
+    const xr=st.xray,wa=lerp(1,.12,xr);
+    if(xr>.02)drawSteamTurbine(9.9,4.9,xr);
+    box(8.8,3.5,0,2.7,3.0,1.7,'#40556a',{a:wa});
+    if(wa>.1){box(9.0,3.7,1.7,2.3,2.6,.22,'#2f4052',{a:wa});
+      if(st.gen>.2){ctx.save();ctx.globalCompositeOperation='lighter';glowW(11.35,4.5,1.0,50,'#ffb547',.16*st.gen,.7);ctx.restore()}}
+    // steam main from boiler to turbine + condenser return
+    pipe([[7.0,4.6,3.12],[7.9,4.7,3.0],[8.5,4.8,2.25],[8.95,4.9,1.58]],.11,'#9fb2c4');
+    flowPath([[7.05,4.6,3.1],[7.9,4.7,2.98],[8.5,4.8,2.2],[8.92,4.9,1.6]],'#e8f4ff',{a:.52,size:2,gap:13,speed:52+50*(st.steam||0)});
+    box(11.1,4.8,0,1.05,1.3,.78,'#3c4d5f');
+    for(let i=0;i<3;i++)lineW([[11.15,4.95+i*.3,.1],[11.15,4.95+i*.3,.68]],'rgba(180,220,245,.15)',1);
+    pipe([[11.6,5.4,.28],[12.0,4.8,.28],[12.42,4.2,.28]],.14,'#5e7c90');
+    pipe([[12.42,3.8,.28],[12.0,3.5,.28],[11.6,4.9,.28]],.12,'#6f8fa2');
+    flowPath([[11.62,5.35,.3],[12.0,4.8,.3],[12.38,4.2,.3]],'#8fd3ff',{a:.36,size:1.8,gap:11,speed:24});
+  });
+  add(14.4,()=>{
+    cooling(12.7,4.0,0,3.5,1.35,'#93a0ad',st.steam);
+    ctx.save();ctx.globalCompositeOperation='lighter';glowW(12.7,4.0,.35,60,'#cfe6f5',.10*st.steam,.5);ctx.restore();
+  });
+  add(15.9,()=>{
+    transformer(12.9,7.7,.02,1,st.excite);
+    for(let i=0;i<3;i++)lineW([[12.2,8.6+i*.25,.02],[15.1,8.6+i*.25,.02]],'#9aa7b4',1);
+    for(let i=0;i<3;i++){lineW([[12.4+i*.25,8.3,.02],[12.4+i*.25,8.3,1.2]],'#7f8b98',1);
+      glowW(12.4+i*.25,8.3,1.22,15,st.grid>.5?'#ffb547':'#6f819b',.2*Math.max(st.grid,.1))}
+    if(st.grid>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(13.6,8.2,1.3,55,'#ffb547',.12*st.grid,.6);ctx.restore()}
+  });
+  add(17.0,()=>pylon(16.1,10.9,0,5.4,'#93a5b8',1));
+  town([],7.0,11.1,3,2,st.town,11);
+  treesAdd(scatter(10,71,.4,.4,3.4,4.2));
+  treesAdd(scatter(8,72,15.2,1.6,17.6,5.6));
+  treesAdd(scatter(7,73,11.2,11.0,13.4,13.4,(x,y)=>inRect(x,y,[12.0,7.2,15.5,10.0],.4)));
+  flush();
+  wires([[16.1,10.9,4.6],[13.6,8.3,1.2]],.6,'rgba(150,170,190,.5)',1);
+  wires([[16.1,10.9,5.2],[15.3,8.7,1.3]],.35,'rgba(150,170,190,.35)',.9);
+  if(st.town>.3){wires([[7.6,11.4,1.5],[10.4,11.6,1.5]],.3,'rgba(120,140,160,.3)',.8)}
+},
+labels:[
+ {id:'coal',nm:'Stockpile batu bara',at:()=>[2.8,9.4,1.3],step:0,v:()=>'Cadangan 30 hari'},
+ {id:'cvr',nm:'Konveyor',at:()=>[4.6,8.2,1.9],step:1,v:()=>st.fuel>.3?`${Math.round(st.fuel*120)} t/jam`:'Berhenti'},
+ {id:'blr',nm:'Ketel uap',at:()=>[7.2,5.8,3.2],step:2,v:()=>st.burn>.3?`${fmt(st.bar,0)} bar · 538 °C`:'Belum menyala'},
+ {id:'chm',nm:'Cerobong',at:()=>[7.0,2.7,6.6],step:2,v:()=>st.burn>.3?'Gas buang 140 °C':'—'},
+ {id:'trb',nm:'Turbin uap',at:()=>[9.9,6.3,.7],step:3,v:()=>`${Math.round(st.rpm)} RPM`,hide:()=>st.xray<.5},
+ {id:'hal',nm:'Rumah turbin',at:()=>[10.3,6.4,1.9],step:-1,v:()=>`${Math.round(st.rpm)} RPM`,hide:()=>st.xray>.5},
+ {id:'gen',nm:'Generator',at:()=>[11.2,4.6,1.9],step:4,v:()=>st.gen>.4?`${fmt(st.kV,0)} kV · 50 Hz`:'Belum sinkron'},
+ {id:'trf',nm:'Trafo step-up',at:()=>[13.3,8.0,1.4],step:5,v:()=>st.grid>.5?'20 → 150 kV':'Siaga'},
+ {id:'twr',nm:'Menara SUTT',at:()=>[16.1,10.9,5.4],step:5,v:()=>st.grid>.2?`150 kV · ${fmt(st.P,0)} MW`:'Belum bertegangan'},
+ {id:'twn',nm:'Rumah warga',at:()=>[8.2,11.9,1.1],step:6,v:()=>st.town>.5?'220 V · menyala':'Gelap'},
+],
+focus:[[1.2,7.4,3.4,3.6],[2.2,7.0,4.4,4.4],[6.0,3.2,2.5,3.2],[9.9,4.2,1.8,1.8],[8.8,3.5,2.7,3.0],[12.0,7.2,3.5,2.8],[6.8,10.8,4.2,2.8]],
+routes:[
+ {pts:[[2.6,9.2,.8],[4.4,8.4,1.5],[5.9,7.0,2.7]],col:'#ff9f5c',mode:0,at:1,flow:.5},
+ {pts:[[6.2,4.9,1.4],[6.9,4.9,2.4],[7.6,4.7,2.6],[8.8,4.7,1.4]],col:'#ffd27a',mode:0,at:2,flow:.7},
+ {pts:[[9.6,5.4,.6],[10.4,5.1,.6],[11.2,4.8,1.0]],col:C_OK,mode:2,at:3,flow:.6},
+ {pts:[[11.2,4.8,1.2],[12.1,5.6,1.0],[13.2,7.6,1.1]],col:C_E,mode:2,at:4,flow:.8},
+ {pts:[[13.4,8.0,1.3],[14.8,8.6,2.4],[15.8,9.8,4.2],[16.1,10.6,4.8]],col:C_E,mode:2,at:5,flow:.8},
+ {pts:[[16.1,10.9,5.0],[14.4,11.4,2.2],[11.4,11.5,1.1]],col:C_E,mode:2,at:6,flow:.6},
+],
+steps:[
+ {k:'Sumber',name:'Batu bara',c:'#ff9f5c',title:'Batu bara menunggu di stockpile',
+  body:'PLTU mengubah energi kimia batu bara menjadi listrik. Stockpile menyimpan cadangan untuk sekitar <b>30 hari</b> operasi, dijaga tetap kering agar tidak terbakar sendiri.',
+  fact:'Satu kilogram batu bara berkalori 5.000 kkal menyimpan sekitar 21 MJ, setara energi 6 kWh panas. PLTU 300 MW membakarnya ratusan ton per jam.',
+  cam:[6.4,6.6,1.9,1.15],m:{P:0,t_h:0,bar:0,rpm:0,kV:0,f:0,thm:0},
+  s:{fuel:0,burn:0,steam:0,spin:0,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Bahan bakar',name:'Konveyor',c:'#ff9f5c',title:'Batu bara masuk ke pulverizer',
+  body:'Konveyor membawa batu bara ke coal bunker, lalu pulverizer menggilingnya jadi bubuk halus. Bubuk lebih mudah terbakar sempurna karena luas permukaannya besar.',
+  fact:'Batu bara digiling sampai butiran di bawah 75 mikrometer, lebih halus dari gula pasir.',
+  cam:[7.0,7.0,1.7,1.4],m:{P:0,t_h:48,bar:0,rpm:0,kV:0,f:0,thm:120},
+  s:{fuel:.5,burn:.1,steam:0,spin:0,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Panas',name:'Ketel uap',c:'#ffd27a',title:'Ketel menghasilkan uap 172 bar',
+  body:'Bubuk batu bara dibakar di tungku. Panasnya mengubah air di dinding pipa menjadi uap <b>172 bar, 538 °C</b>. Uap bertekanan tinggi itulah yang membawa energi ke turbin.',
+  fact:'Uap 538 °C dipilih karena baja boiler masih kuat dan ekonomis. Di atas 600 °C biaya material melonjak tajam.',
+  cam:[9.2,5.8,1.5,1.55],m:{P:0,t_h:105,bar:172,rpm:0,kV:0,f:0,thm:790},
+  s:{fuel:1,burn:1,steam:.45,spin:0,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Mekanik',name:'Turbin uap',c:C_OK,title:'Uap memutar turbin 3.000 RPM',
+  body:'Mode X-ray. Uap berekspansi melewati deretan sudu turbin, memutar poros, lalu masuk kondensor dan kembali menjadi air. Poros berputar <b>3.000 RPM</b> agar generator 2 kutub menghasilkan 50 Hz.',
+  fact:'Uap keluar turbin masih panas. Kondensor mengembalikannya jadi air supaya bisa dipompa kembali ke boiler, sekaligus menciptakan vakum yang menambah kerja turbin.',
+  cam:[10.4,5.2,1.2,1.85],m:{P:0,t_h:118,bar:170,rpm:3000,kV:0,f:0,thm:790},
+  s:{fuel:1,burn:1,steam:1,spin:1,gen:0,excite:0,grid:0,town:0,xray:1}},
+ {k:'Listrik',name:'Generator',c:C_E,title:'Generator sinkron 20 kV',
+  body:'Poros turbin memutar rotor generator. Dengan eksitasi yang tepat, generator menghasilkan tegangan <b>20 kV</b> pada 50 Hz, lalu daya dikirim ke trafo step-up.',
+  fact:'Sebelum sinkron ke jaringan, tegangan, frekuensi, dan fasenya harus sama dengan grid. Salah fase bisa merusak generator.',
+  cam:[10.8,5.4,1.9,1.75],m:{P:180,t_h:118,bar:168,rpm:3000,kV:20,f:50,thm:790},
+  s:{fuel:1,burn:1,steam:1,spin:1,gen:1,excite:1,grid:0,town:0,xray:1}},
+ {k:'Jaringan',name:'Trafo & SUTT',c:C_E,title:'Tegangan naik ke 150 kV',
+  body:'Trafo step-up menaikkan 20 kV menjadi <b>150 kV</b>. Lewat menara SUTT, daya melintasi jaringan transmisi menuju gardu induk di dekat kota.',
+  fact:'Pada beban 300 MW, arus di 20 kV sekitar 8.700 A, sedangkan di 150 kV hanya 1.150 A. Rugi I²R turun lebih dari 50 kali.',
+  cam:[13.6,5.0,1.9,1.4],m:{P:300,t_h:120,bar:167,rpm:3000,kV:150,f:50,thm:790},
+  s:{fuel:1,burn:1,steam:1,spin:1,gen:1,excite:1,grid:1,town:0,xray:0}},
+ {k:'Warga',name:'Gardu & rumah',c:C_OK,title:'Listrik sampai ke rumah',
+  body:'Gardu induk menurunkan 150 kV ke 20 kV, trafo distribusi menurunkannya lagi ke <b>220 V</b>. Energi kimia batu bara sudah berubah menjadi cahaya di ruang tamu.',
+  fact:'PLTU 300 MW membakar sekitar 120 ton batu bara per jam. Itu sebabnya efisiensi 1% saja sangat berharga.',
+  cam:[11.4,9.4,1.7,1.35],m:{P:300,t_h:120,bar:167,rpm:3000,kV:150,f:50,thm:790},
+  s:{fuel:1,burn:1,steam:1,spin:1,gen:1,excite:1,grid:1,town:1,xray:0}},
+],
+chain:[['Bahan bakar','#ff9f5c'],['Panas','#ffd27a'],['Uap','#9fe0ff'],['Mekanik',C_OK],['Listrik',C_E]],
+chainOf:[0,0,1,2,3,4,4],
+routeNames:[['Stockpile','#ff9f5c'],['Konveyor','#ff9f5c'],['Ketel','#ffd27a'],['Turbin',C_OK],['Generator',C_E],['Trafo',C_E],['SUTT',C_E],['Gardu',C_E],['Rumah',C_OK]],
+range:[[0,0],[1,1],[2,2],[3,3],[4,4],[5,6],[7,8]],
+next:['Konveyor akan mengalirkan batu bara ke bunker.',
+ 'Pulverizer menggiling batu bara menjadi bubuk halus.',
+ 'Uap 172 bar mengalir ke turbin.',
+ 'Uap memutar poros turbin dan generator.',
+ 'Generator menghasilkan 20 kV, 50 Hz.',
+ 'Trafo menaikkan tegangan ke 150 kV untuk transmisi.',
+ 'Siklus selesai: energi batu bara menjadi listrik di rumah.'],
+mets:[
+ {k:'thm',l:'Panas bahan bakar',u:'MWth',d:0,max:800,c:'#ff9f5c'},
+ {k:'t_h',l:'Konsumsi batu bara',u:'t/jam',d:0,max:130,c:'#ff9f5c'},
+ {k:'bar',l:'Tekanan uap',u:'bar',d:0,max:175,c:'#ffd27a'},
+ {k:'rpm',l:'Putaran turbin',u:'RPM',d:0,max:3000,c:C_OK},
+ {k:'P',l:'Daya listrik',u:'MW',d:0,max:320,c:C_E},
+ {k:'kV',l:'Tegangan',u:'kV',d:0,max:150,c:C_E}],
+hot:{1:['thm'],2:['t_h','bar'],3:['bar','thm'],4:['rpm','bar'],5:['P','kV'],6:['kV','P'],7:['P']},
+fx:{h:'Panas menjadi listrik',s:'η = P / (ṁ·LHV)',AL:'Panas bahan bakar',BL:'Listrik keluar',
+ eq:st=>`<i>η</i> = ${fmt(st.P,0)} MW ÷ ${fmt(st.thm,0)} MW<sub>th</sub>`,
+ A:st=>[fmt(st.thm,0),'MWth'],B:st=>[fmt(st.P,0),'MW'],
+ eff:st=>st.thm>5?[clamp(st.P/st.thm,0,1),Math.round(clamp(st.P/st.thm,0,1)*100)+'%','sisanya terbuang di kondensor']:[0,'—','belum berbeban']},
+src:'Angka contoh PLTU 300 MW: uap 172 bar/538 °C, turbin 3.000 RPM, generator 2 kutub, 50 Hz, konsumsi ±120 t batu bara per jam.'
+};
+function cxSt(x,y,fn){fn()}
+function drawFurnace(cx,cy,xr){
+  const a=clamp(xr*1.4,0,1);ctx.globalAlpha=a;
+  box(cx-.75,cy-.75,.1,1.5,1.5,2.2,'#2b3138',{a});
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  glowW(cx,cy,1.0,80,'#ff8a3c',.4*st.burn,.8);
+  for(let i=0;i<5;i++){const p=P(cx-.4+rng(i*7)()*.8,cy-.4+rng(i*11+1)()*.8,.3+i*.36);glow(p[0],p[1],16,'#ffd27a',.4*st.burn)}
+  ctx.restore();
+  for(let i=0;i<4;i++)lineW([[cx-1,cy-1+i*.5,.2],[cx-1,cy-1+i*.5,2.2]],'#5a6672',1.2);
+  ctx.globalAlpha=1;
+}
+function drawSteamTurbine(cx,cy,xr){
+  const a=clamp(xr*1.4,0,1);ctx.globalAlpha=a;
+  ell(cx,cy,.05,1.1,'#394a5a',null);
+  for(let i=0;i<6;i++){const w=1.0-i*.12;
+    ell(cx,cy,.15+i*.22,w,i%2?'#8fa0b0':'#7b8c9c');
+    const p=P(cx+ .95-i*.1,cy,.2+i*.22);
+    ctx.beginPath();ctx.arc(p[0],p[1],3,0,7);ctx.fillStyle='#ffb547';ctx.fill()}
+  cyl(cx,cy,.15,1.4,.16,'#93a3b3');
+  ell(cx,cy,1.4,.5,'#ffcf7a');
+  for(let i=0;i<8;i++){const th=-ang*1.2+i/8*Math.PI*2;const p=P(cx+Math.cos(th)*.4,cy+Math.sin(th)*.4,1.5);
+    ctx.beginPath();ctx.arc(p[0],p[1],2.6,0,7);ctx.fillStyle=i%2?'#ffd27a':'#8a6b3a';ctx.fill()}
+  if(st.gen>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(cx,cy,1.5,50,'#ffb547',.2*st.gen,.6);ctx.restore()}
+  ctx.globalAlpha=1;
+}
+
+/* ================= PLTB ================= */
+const WTUR=[[2.9,2.2,4.1],[5.5,1.3,4.3],[8.3,2.6,3.9],[3.3,5.9,4.0],[6.5,6.3,4.4],[9.5,5.1,4.0],[11.8,3.2,4.2],[13.6,6.9,3.8],[9.9,1.4,3.7],[14.9,4.3,4.1]];
+const PLTB={
+id:'pltb',code:'PLTB',c:'#7fe0d0',short:'Bayu',
+full:'Pembangkit Listrik Tenaga Bayu',sub:'Dari angin sampai listrik di rumah',
+cam0:[8.6,6.4,2.4,1.15],
+scene(st){
+  ground(.6,.9,16.8,12.2,'#1b3a28');
+  ctx.save();pathW([[.6,.9,0],[17.4,.9,0],[17.4,13.1,0],[.6,13.1,0]]);ctx.clip();
+  for(let i=0;i<9;i++){const y=1.8+i*1.35;lineW([[.6,y+Math.sin(i)*.4,0],[17.4,y-Math.sin(i*1.7)*.5,0]],'rgba(150,200,160,.05)',1.4)}
+  for(let i=0;i<9;i++){const x=1.2+i*1.8;lineW([[x,.9,0],[x+Math.sin(i*1.3),13.1,0]],'rgba(150,200,160,.035)',1.2)}
+  ctx.restore();
+  ground(12.2,8.3,3.4,2.6,'#2a3236',{grid:4});
+  ground(2.0,10.4,5.2,3.1,'#1f3324');
+  road([[2.4,9.6],[7.0,9.9],[12.4,9.4],[15.4,9.2]],1.0);
+  road([[6.4,5.2],[7.0,9.9]],.7);
+  road([[10.2,3.0],[9.6,6.2],[9.2,9.7]],.7);
+  road([[12.4,4.6],[13.8,8.4]],.6);
+  // turbines
+  WTUR.forEach((t,i)=>{
+    const h=t[2];
+    add(t[0]+t[1],()=>{
+      shadowW(t[0]+.4,t[1]+.4,0,42*h/4,.42);
+      wind(t[0],t[1],0,h,ang*.55+i*2.1,'#d3dde7',1);
+      if(i===8&&st.xray>.02)drawNacelle(t[0],t[1],h,st.xray);
+    });
+  });
+  // moving wind streamlines make the invisible resource visible
+  ctx.save();
+  const wv=clamp((st.v||0)/12,0,1);
+  for(let k=0;k<5;k++){
+    const pts=[];
+    for(let x=.25;x<=17.7;x+=1.35)pts.push([x,1.15+k*2.55+Math.sin(x*.62+k*1.8)*.36,3.55+Math.sin(x*.29+k*.9)*.55]);
+    ctx.setLineDash([5,19]);ctx.lineDashOffset=-time*(24+60*wv)-k*21;
+    lineW(pts,`rgba(170,235,255,${.045+.075*wv})`,1.1);
+  }
+  ctx.setLineDash([]);ctx.restore();
+  add(14.8,()=>{
+    transformer(12.8,8.7,.02,1,st.excite);
+    for(let i=0;i<3;i++)lineW([[12.3,9.6+i*.2,.02],[15.1,9.6+i*.2,.02]],'#93a5b8',1);
+    if(st.grid>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(13.6,8.9,1.2,52,'#ffb547',.12*st.grid,.6);ctx.restore()}
+  });
+  add(16.9,()=>pylon(16.2,11.7,0,5.2,'#93a5b8',1));
+  town([],3.0,11.2,3,2,st.town,21);
+  treesAdd(scatter(9,81,.5,11.4,7.0,13.4,(x,y)=>inRect(x,y,[2.0,10.4,7.2,13.5],.2)));
+  treesAdd(scatter(7,82,.5,.5,2.4,4.6));
+  treesAdd(scatter(6,83,15.6,1.2,17.6,7.6));
+  flush();
+  wires([[16.2,11.7,4.4],[14.0,9.6,1.3]],.7,'rgba(150,170,190,.5)',1);
+  if(st.town>.3)wires([[4.4,11.6,1.5],[7.4,11.8,1.5]],.3,'rgba(120,140,160,.3)',.8);
+},
+labels:[
+ {id:'w1',nm:'Turbin bayu',at:()=>[5.5,1.3,4.6],step:0,v:()=>`${fmt(st.v,1)} m/s`},
+ {id:'bl',nm:'Bilah rotor',at:()=>[9.9,1.4,4.1],step:1,v:()=>`${fmt(st.v,1)} m/s · ${Math.round(st.rpm)} RPM`},
+ {id:'nac',nm:'Nacelle & gearbox',at:()=>[9.9,1.4,3.9],step:2,v:()=>`1 : 100 · ${Math.round(st.rpm)} RPM`,hide:()=>st.xray<.5},
+ {id:'gen',nm:'Generator',at:()=>[13.0,8.9,1.4],step:3,v:()=>st.gen>.4?`${fmt(st.kV,0)} kV · 50 Hz`:'Belum sinkron'},
+ {id:'trf',nm:'Trafo & hub',at:()=>[13.6,9.0,1.5],step:4,v:()=>st.grid>.5?'20 → 150 kV':'Siaga'},
+ {id:'twr',nm:'Menara SUTT',at:()=>[16.2,11.7,5.2],step:5,v:()=>st.grid>.2?`150 kV · ${fmt(st.P,1)} MW`:'Belum bertegangan'},
+ {id:'twn',nm:'Rumah warga',at:()=>[4.0,11.9,1.1],step:6,v:()=>st.town>.5?'220 V · menyala':'Gelap'},
+],
+focus:[[1.4,1.0,12.8,5.6],[8.6,.6,2.6,2.4],[8.6,.6,2.6,2.4],[12.2,8.3,3.4,2.6],[12.2,8.3,3.4,2.6],[15.0,9.8,2.6,2.8],[2.6,10.6,4.6,2.8]],
+routes:[
+ {pts:[[2.2,3.4,2.6],[5.2,2.8,2.8],[8.6,2.0,2.6]],col:'#7fe0d0',mode:0,at:0,flow:.6},
+ {pts:[[9.9,1.4,3.7],[9.9,2.6,2.6],[10.6,5.2,1.4],[12.2,8.2,1.1]],col:C_OK,mode:2,at:2,flow:.7},
+ {pts:[[12.4,8.8,1.0],[13.2,9.0,1.2],[14.4,9.2,1.5]],col:C_E,mode:2,at:3,flow:.8},
+ {pts:[[14.4,9.2,1.6],[15.4,10.4,3.4],[16.2,11.4,4.4]],col:C_E,mode:2,at:5,flow:.8},
+ {pts:[[16.2,11.7,4.6],[12.0,11.8,2.2],[8.0,11.9,1.2],[5.0,11.9,1.0]],col:C_E,mode:2,at:6,flow:.6},
+],
+steps:[
+ {k:'Sumber',name:'Angin',c:'#7fe0d0',title:'Angin bertiup di ladang turbin',
+  body:'Turbin bayu mengubah energi kinetik angin menjadi listrik. Daya angin naik dengan <b>pangkat tiga kecepatan</b>: angin 2 kali lebih cepat membawa 8 kali energi.',
+  fact:'Di Indonesia angin rata-rata 4–6 m/s, tergolong rendah. Karena itu PLTB dipilih di daerah pesisir dan bukit yang punya angin lebih kencang.',
+  cam:[8.4,6.6,2.6,1.1],m:{v:4.2,rpm:5,P:0,kV:0,f:0,thm:0},
+  s:{spin:.12,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Bilah',name:'Rotor',c:'#7fe0d0',title:'Bilah rotor mulai berputar',
+  body:'Angin 8 m/s melewati bilah berbentuk airfoil. Gaya angkat (lift) menarik bilah, bukan mendorongnya, sehingga rotor berputar cepat walau anginnya sedang. Pitch bilah diatur agar aman.',
+  fact:'Bilah modern panjangnya bisa 60 m. Ujung bilah bergerak sampai 300 km/jam di angin normal.',
+  cam:[10.0,4.2,2.6,1.05],m:{v:8,rpm:11,P:1.2,kV:0,f:0,thm:0},
+  s:{spin:.45,gen:.2,excite:0,grid:0,town:0,xray:0}},
+ {k:'Mekanik',name:'Gearbox',c:C_OK,title:'Gearbox menaikkan putaran',
+  body:'Mode X-ray. Rotor hanya berputar 11 RPM, sedangkan generator butuh sekitar 1.500 RPM. Gearbox satu tingkat menaikkan putaran 1 : 100 sebelum masuk ke generator di dalam nacelle.',
+  fact:'Banyak turbin modern memakai generator multipole tanpa gearbox (direct drive). Konstruksinya lebih sederhana, tetapi magnetnya besar dan berat.',
+  cam:[10.0,3.6,2.8,1.15],m:{v:10.5,rpm:12,P:4.8,kV:0,f:0,thm:0},
+  s:{spin:1,gen:.5,excite:0,grid:0,town:0,xray:1}},
+ {k:'Listrik',name:'Generator',c:C_E,title:'Generator menghasilkan 690 V',
+  body:'Generator di dalam nacelle menghasilkan tegangan rendah, lalu trafo di kaki menara menaikkannya ke <b>20 kV</b>. Kabel bawah tanah mengumpulkan daya dari seluruh turbin ke gardu hubung.',
+  fact:'Satu turbin 4 MW cukup untuk sekitar 3.000 rumah. Sepuluh turbin seperti di maket ini menghasilkan sekitar 21 MW.',
+  cam:[13.0,7.0,1.9,1.6],m:{v:10.5,rpm:12,P:8.6,kV:20,f:50,thm:0},
+  s:{spin:1,gen:1,excite:1,grid:0,town:0,xray:0}},
+ {k:'Trafo',name:'Trafo hub',c:C_E,title:'Trafo hub mengumpulkan daya tiap turbin',
+  body:'Kabel bawah tanah dari tiap turbin masuk ke trafo hub. Tegangan 690 V dinaikkan menjadi <b>20 kV</b> agar rugi saluran kecil sebelum daya dikirim.',
+  fact:'Satu feeder biasanya mengumpulkan 4–6 turbin. Di maket ini dua jalur menuju gardu hub sebelum masuk jaringan transmisi.',
+  cam:[13.0,7.0,1.9,1.55],m:{v:10.5,rpm:12,P:9.2,kV:20,f:50,thm:0},
+  s:{spin:1,gen:1,excite:1,grid:.4,town:0,xray:0}},
+ {k:'Jaringan',name:'SUTT',c:C_E,title:'Trafo utama menaikkan ke 150 kV',
+  body:'Trafo utama menaikkan 20 kV menjadi <b>150 kV</b>, lalu menara SUTT membawa daya ke gardu induk. Dari sana listrik masuk ke jaringan distribusi kota.',
+  fact:'Karena sumbernya tersebar, PLTB butuh jaringan pengumpul. Titik sambung ke grid harus kuat menahan fluktuasi angin.',
+  cam:[14.2,7.8,2.0,1.45],m:{v:10.5,rpm:12,P:10.5,kV:150,f:50,thm:0},
+  s:{spin:1,gen:1,excite:1,grid:1,town:0,xray:0}},
+ {k:'Warga',name:'Gardu & rumah',c:C_OK,title:'Listrik dari angin sampai ke rumah',
+  body:'Gardu induk menurunkan tegangan ke 20 kV, trafo distribusi menurunkan lagi ke <b>220 V</b>. Lampu menyala tanpa bahan bakar yang dibakar.',
+  fact:'PLTB tidak menghasilkan emisi saat beroperasi, tetapi outputnya mengikuti angin. Karena itu ia biasanya dipasangkan dengan PLTA atau baterai.',
+  cam:[7.4,10.4,2.0,1.35],m:{v:9.5,rpm:11,P:9.8,kV:150,f:50,thm:0},
+  s:{spin:.9,gen:1,excite:1,grid:1,town:1,xray:0}},
+],
+chain:[['Angin','#7fe0d0'],['Mekanik',C_OK],['Listrik',C_E],['Trafo',C_E],['Jaringan',C_E]],
+chainOf:[0,0,1,2,3,4,4],
+routeNames:[['Angin','#7fe0d0'],['Rotor',C_OK],['Gearbox',C_OK],['Generator',C_E],['Trafo hub',C_E],['SUTT',C_E],['Gardu',C_E],['Rumah',C_OK]],
+range:[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,7]],
+next:['Bilah rotor akan mulai berputar.',
+ 'Gearbox menaikkan putaran menuju generator.',
+ 'Generator mengubah putaran menjadi listrik 20 kV.',
+ 'Trafo hub menaikkan tegangan ke 150 kV.',
+ 'SUTT membawa daya ke gardu induk kota.',
+ 'Trafo distribusi menurunkan tegangan ke 220 V.',
+ 'Siklus selesai — listrik sampai ke warga.'],
+mets:[
+ {k:'v',l:'Kecepatan angin',u:'m/s',d:1,max:14,c:'#7fe0d0'},
+ {k:'rpm',l:'Putaran rotor',u:'RPM',d:0,max:16,c:C_OK},
+ {k:'P',l:'Daya listrik',u:'MW',d:1,max:22,c:C_E},
+ {k:'kV',l:'Tegangan',u:'kV',d:0,max:150,c:C_E},
+ {k:'f',l:'Frekuensi',u:'Hz',d:0,max:50,c:C_E}],
+hot:{1:['v'],2:['v','rpm'],3:['rpm'],4:['P','kV'],5:['kV','P'],6:['P'],7:['P']},
+fx:{h:'Daya dari angin',s:'P = ½·ρ·A·v³',AL:'Daya angin tersedia',BL:'Listrik keluar',
+ eq:st=>`<i>P</i><sub>angin</sub> = ½ × 1,225 × A × ${fmt(st.v,1)}³`,
+ A:st=>[fmt(.5*1.225*5300*Math.pow(st.v,3)/1e6,1),'MW'],B:st=>[fmt(st.P,1),'MW'],
+ eff:st=>{const a=.5*1.225*5300*Math.pow(st.v,3)/1e6;return a>.2?[clamp(st.P/a,0,1),Math.round(clamp(st.P/a,0,1)*100)+'%','batas Betz 59,3%']:[0,'—','menunggu angin']}},
+src:'Angka contoh PLTB 21 MW: 10 turbin @2,1 MW, angin rata-rata 10,5 m/s, rotor 12 RPM, generator 1.500 RPM, 50 Hz.'
+};
+function drawNacelle(x,y,h,xr){
+  const a=clamp(xr*1.5,0,1);ctx.globalAlpha=a;
+  const c=P(x,y,h);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(c[0],c[1],60,'#9fd8ff',.16*a,1);ctx.restore();
+  ctx.strokeStyle='rgba(180,220,255,.75)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.arc(c[0]+18,c[1]-26,26,0,7);ctx.stroke();
+  lineW([[x,y,h],[x,y,h+1.1]],'rgba(160,210,255,.4)',1);
+  ctx.fillStyle='#dbe9f6';ctx.font='600 10px Sora,sans-serif';ctx.fillText('gearbox',c[0]+26,c[1]-44);
+  ctx.fillText('generator',c[0]+26,c[1]-32);
+  ctx.beginPath();ctx.arc(c[0]+18,c[1]-26,4,0,7);ctx.fillStyle=C_E;ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+/* ================= PLTN ================= */
+const PLTN={
+id:'pltn',code:'PLTN',c:'#c9a0ff',short:'Nuklir',
+full:'Pembangkit Listrik Tenaga Nuklir',sub:'Dari fisi uranium sampai listrik di rumah',
+cam0:[8.4,6.2,2.0,1.12],
+scene(st){
+  ground(2.6,2.8,6.6,6.4,'#3b3f42',{grid:5});
+  ground(8.4,3.2,4.6,4.6,'#3a3d3f');
+  ground(11.4,3.4,6.2,3.2,'#1f3324');
+  ground(12.0,7.6,3.4,2.8,'#2a3236',{grid:4});
+  road([[8.8,9.4],[11.4,9.7],[13.6,9.5]],1.0);
+  road([[8.0,7.0],[7.4,9.6]],.7);
+  add(8.6,()=>{
+    // containment
+    shadowW(5.9,6.3,0,66,.34);
+    ctx.globalAlpha=lerp(1,.22,clamp(st.xray*1.4,0,1));
+    containment(5.2,5.2,0,1.5,2.6,'#b6c0cb');
+    ctx.globalAlpha=1;
+    if(st.xray>.02)drawCore(5.2,5.2,st.xray);
+    if(st.fission>.2){ctx.save();ctx.globalCompositeOperation='lighter';glowW(5.2,5.2,2.6,70,'#8fd6ff',.14*st.fission,.7);ctx.restore()}
+  });
+  add(10.6,()=>{
+    box(6.9,3.4,0,1.9,2.4,1.2,'#8b96a2');
+    box(9.0,3.4,0,2.4,2.9,1.7,'#41556a');
+    for(let i=0;i<4;i++)lineW([[11.4,3.7+i*.6,.08],[11.4,3.7+i*.6,1.6]],'rgba(0,0,0,.2)',1.3);
+    if(st.gen>.2){ctx.save();ctx.globalCompositeOperation='lighter';glowW(11.3,4.6,1.0,46,'#ffb547',.14*st.gen,.7);ctx.restore()}
+    if(st.xray>.5){pipe([[8.8,4.8,1.1],[9.3,4.8,.9]],.12,'#b9c4cf')}
+    // primary loop (hot) -> steam generator, then secondary steam to turbine
+    pipe([[6.35,5.5,.75],[6.8,5.3,.95],[7.25,4.9,1.08]],.16,'#d1785e');
+    pipe([[7.3,4.1,1.05],[6.85,4.35,.92],[6.35,4.85,.72]],.13,'#8f5f56');
+    flowPath([[6.35,5.5,.78],[6.8,5.3,.98],[7.25,4.9,1.12]],'#ff9c72',{a:.48,size:2.1,gap:12,speed:32+36*(st.steam||0)});
+    pipe([[7.85,4.35,1.28],[8.35,4.55,1.2],[8.95,4.72,1.0]],.13,'#c9d6e2');
+    flowPath([[7.88,4.35,1.3],[8.35,4.55,1.22],[8.92,4.72,1.03]],'#e8f4ff',{a:.5,size:2,gap:12,speed:40+42*(st.steam||0)});
+    // reactor coolant pumps + pressurizer
+    cyl(6.55,6.15,0,.62,.24,'#6f819b');cyl(6.9,6.35,0,.62,.24,'#6f819b');
+    cyl(6.1,3.9,0,1.22,.28,'#8998a8');
+    ell(6.1,3.9,1.22,.28,'#b6c0cb');
+    glowW(6.55,6.15,.7,22,'#ff8a5c',.10*Math.max(st.steam,.2),.7);
+  });
+  add(14.6,()=>{
+    cooling(12.5,4.4,0,3.6,1.42,'#96a3b0',st.steam);
+    ctx.save();ctx.globalCompositeOperation='lighter';glowW(12.5,4.4,.4,70,'#cfe6f5',.10*st.steam,.5);ctx.restore();
+  });
+  add(15.4,()=>{
+    transformer(12.9,8.0,.02,1,st.excite);
+    for(let i=0;i<3;i++)lineW([[12.2,8.9+i*.22,.02],[15.0,8.9+i*.22,.02]],'#9aa7b4',1);
+    if(st.grid>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(13.6,8.5,1.2,52,'#ffb547',.12*st.grid,.6);ctx.restore()}
+  });
+  add(16.8,()=>pylon(15.9,10.7,0,5.3,'#93a5b8',1));
+  town([],6.4,10.9,3,2,st.town,31);
+  treesAdd(scatter(8,91,.5,.5,3.0,5.4));
+  treesAdd(scatter(9,92,11.2,11.2,17.4,13.4,(x,y)=>inRect(x,y,[11.4,3.4,18,6.6],.3)));
+  treesAdd(scatter(7,93,15.4,1.2,17.6,6.4));
+  flush();
+  wires([[15.9,10.7,4.5],[13.6,8.9,1.2]],.6,'rgba(150,170,190,.5)',1);
+  if(st.town>.3)wires([[7.2,11.7,1.5],[9.8,11.8,1.5]],.3,'rgba(120,140,160,.3)',.8);
+},
+labels:[
+ {id:'fuel',nm:'Bahan bakar UO₂',at:()=>[5.2,5.2,2.4],step:0,v:()=>'Pengayaan 3–5%'},
+ {id:'core',nm:'Teras reaktor',at:()=>[5.2,5.2,1.7],step:1,v:()=>st.fission>.3?`${fmt(st.thm,0)} MWth`:'Kritis minimum',hide:()=>st.xray<.5},
+ {id:'dome',nm:'Containment',at:()=>[3.6,6.8,3.4],step:2,v:()=>st.fission>.3?'Tekanan dijaga':'Siap',hide:()=>st.xray>.5},
+ {id:'sg',nm:'Pembangkit uap',at:()=>[7.6,4.4,1.4],step:3,v:()=>st.steam>.3?`${fmt(st.bar,0)} bar`:'Belum panas'},
+ {id:'trb',nm:'Turbin uap',at:()=>[9.9,6.2,.7],step:4,v:()=>`${Math.round(st.rpm)} RPM`},
+ {id:'gen',nm:'Generator',at:()=>[11.1,4.8,1.9],step:5,v:()=>st.gen>.4?`${fmt(st.kV,0)} kV · 50 Hz`:'Belum sinkron'},
+ {id:'ctl',nm:'Menara pendingin',at:()=>[12.5,4.4,3.8],step:4,v:()=>st.steam>.3?'Uap air, bukan asap':'Dingin'},
+ {id:'twr',nm:'Menara SUTT',at:()=>[15.9,10.7,5.3],step:6,v:()=>st.grid>.2?`150 kV · ${fmt(st.P,0)} MW`:'Belum bertegangan'},
+ {id:'twn',nm:'Rumah warga',at:()=>[7.4,11.9,1.1],step:6,v:()=>st.town>.5?'220 V · menyala':'Gelap'},
+],
+focus:[[3.8,3.8,2.8,2.8],[3.8,3.8,2.8,2.8],[3.8,3.8,2.8,2.8],[6.8,3.2,4.8,2.8],[8.8,3.2,2.6,3.2],[8.8,3.2,2.6,3.2],[12.0,7.6,3.4,2.8]],
+routes:[
+ {pts:[[5.2,5.2,2.4],[5.2,5.2,2.0]],col:'#c9a0ff',mode:0,at:1,flow:.4},
+ {pts:[[5.2,5.2,1.2],[6.8,4.6,1.1],[7.6,4.2,1.0]],col:'#ff8a5c',mode:2,at:2,flow:.5},
+ {pts:[[8.0,4.4,1.1],[8.8,4.6,1.0],[9.6,4.8,.8]],col:'#e8f4ff',mode:0,at:3,flow:.7},
+ {pts:[[9.8,5.2,.7],[10.4,5.0,.7],[11.1,4.8,1.1]],col:C_E,mode:2,at:4,flow:.6},
+ {pts:[[11.2,4.8,1.2],[12.2,6.0,1.1],[13.2,7.8,1.1]],col:C_E,mode:2,at:5,flow:.8},
+ {pts:[[13.6,8.2,1.3],[15.0,9.0,2.8],[15.9,10.4,4.6]],col:C_E,mode:2,at:6,flow:.8},
+ {pts:[[15.9,10.7,4.8],[13.0,11.4,2.2],[10.0,11.8,1.1]],col:C_E,mode:2,at:6,flow:.6},
+],
+steps:[
+ {k:'Sumber',name:'Uranium',c:'#c9a0ff',title:'Uranium siap di teras reaktor',
+  body:'PLTN memakai uranium yang diperkaya 3–5% U-235. Satu gram U-235 melepas sekitar <b>80 GJ</b> lewat fisi, kira-kira dua juta kali energi batu bara dengan massa sama.',
+  fact:'Bahan bakar nuklir diganti setiap 18–24 bulan. Selama itu, reaktor 1.000 MW melayani listrik untuk sekitar satu juta rumah.',
+  cam:[6.6,6.8,2.2,1.15],m:{thm:0,P:0,bar:0,rpm:0,kV:0,f:0,tc:25},
+  s:{fission:0,steam:0,spin:0,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Fisi',name:'Reaksi berantai',c:'#c9a0ff',title:'Fisi berantai berjalan stabil',
+  body:'Neutron menumbuk inti U-235 dan memecahnya, melepas panas dan neutron baru. Batang kendali menyerap sebagian neutron sehingga populasi neutron tetap <b>kritis stabil</b>, tidak meledak.',
+  fact:'Reaktor tidak bisa meledak seperti bom nuklir karena uraniumnya hanya 3–5%. Bahan bom butuh pengayaan di atas 90%.',
+  cam:[6.4,6.2,2.0,1.75],m:{thm:3000,P:0,bar:155,rpm:0,kV:0,f:0,tc:290},
+  s:{fission:1,steam:.1,spin:0,gen:0,excite:0,grid:0,town:0,xray:1}},
+ {k:'Panas',name:'Pendingin primer',c:'#ff8a5c',title:'Panas dipindahkan ke loop sekunder',
+  body:'Air pendingin primer bersirkulasi di dalam containment membawa panas ke <b>steam generator</b>. Di sana air loop sekunder dididihkan menjadi uap 155 bar. Dua loop ini tidak pernah bercampur.',
+  fact:'Pemisahan loop adalah lapisan keselamatan utama. Air yang menyentuh bahan radioaktif tidak pernah masuk ke turbin.',
+  cam:[8.6,5.6,1.6,1.6],m:{thm:3000,P:0,bar:155,rpm:0,kV:0,f:0,tc:315},
+  s:{fission:1,steam:.6,spin:0,gen:0,excite:0,grid:0,town:0,xray:1}},
+ {k:'Mekanik',name:'Turbin uap',c:C_OK,title:'Uap memutar turbin 1.500 RPM',
+  body:'Uap dari steam generator memutar turbin. Generator 4 kutub butuh <b>1.500 RPM</b> untuk menghasilkan 50 Hz. Uap buang dikondensasikan lalu dipompa kembali.',
+  fact:'Sekitar dua pertiga panas reaktor terbuang di kondensor. Karena itu PLTN butuh air pendingin sangat banyak, biasanya di tepi laut atau sungai besar.',
+  cam:[10.4,5.0,1.3,1.85],m:{thm:3000,P:0,bar:152,rpm:1500,kV:0,f:0,tc:310},
+  s:{fission:1,steam:1,spin:1,gen:0,excite:0,grid:0,town:0,xray:1}},
+ {k:'Listrik',name:'Generator',c:C_E,title:'Generator sinkron 24 kV',
+  body:'Poros turbin memutar rotor generator. Dengan eksitasi terkendali, tegangan <b>24 kV</b> dihasilkan pada 50 Hz, lalu dinaikkan trafo untuk transmisi.',
+  fact:'Daya reaktor diatur oleh batang kendali dan konsentrasi boron di air. Perubahan beban jaringan dibalas dengan menyesuaikan laju fisi.',
+  cam:[10.6,5.4,1.9,1.75],m:{thm:3000,P:600,bar:150,rpm:1500,kV:24,f:50,tc:305},
+  s:{fission:1,steam:1,spin:1,gen:1,excite:1,grid:0,town:0,xray:0}},
+ {k:'Jaringan',name:'Trafo & SUTT',c:C_E,title:'Tegangan naik ke 150 kV',
+  body:'Trafo step-up menaikkan 24 kV ke <b>150 kV</b>. Menara SUTT membawa daya ke gardu induk dan menyeberangi kawasan pemukiman dengan aman.',
+  fact:'Satu reaktor 1.000 MW menghemat sekitar 3 juta ton CO₂ per tahun dibanding PLTU batu bara dengan daya sama.',
+  cam:[13.4,5.2,2.0,1.42],m:{thm:3000,P:1000,bar:150,rpm:1500,kV:150,f:50,tc:300},
+  s:{fission:1,steam:1,spin:1,gen:1,excite:1,grid:1,town:0,xray:0}},
+ {k:'Warga',name:'Gardu & rumah',c:C_OK,title:'Listrik sampai ke rumah',
+  body:'Gardu induk menurunkan 150 kV ke 20 kV, trafo distribusi menurunkannya ke <b>220 V</b>. Tidak ada asap dari cerobong, hanya uap air dari menara pendingin.',
+  fact:'Menara pendingin yang berasap tebal itu uap air, bukan asap. Limbah radioaktifnya disimpan dan dipantau puluhan tahun, tidak dilepas ke udara.',
+  cam:[11.0,9.2,1.8,1.35],m:{thm:3000,P:1000,bar:150,rpm:1500,kV:150,f:50,tc:30},
+  s:{fission:1,steam:1,spin:1,gen:1,excite:1,grid:1,town:1,xray:0}},
+],
+chain:[['Fisi','#c9a0ff'],['Panas','#ff8a5c'],['Uap','#e8f4ff'],['Mekanik',C_OK],['Listrik',C_E]],
+chainOf:[0,0,1,2,3,4,4],
+routeNames:[['Uranium','#c9a0ff'],['Fisi','#c9a0ff'],['Loop primer','#ff8a5c'],['Steam gen','#ff8a5c'],['Turbin',C_OK],['Generator',C_E],['Trafo',C_E],['SUTT',C_E],['Rumah',C_OK]],
+range:[[0,0],[1,1],[2,3],[4,4],[5,5],[6,7],[8,8]],
+next:['Neutron akan memicu fisi berantai.',
+ 'Panas fisi dipindahkan ke steam generator.',
+ 'Uap 155 bar mengalir ke turbin.',
+ 'Turbin memutar poros dan generator.',
+ 'Generator menghasilkan 24 kV pada 50 Hz.',
+ 'Trafo menaikkan tegangan ke 150 kV untuk transmisi.',
+ 'Siklus selesai: listrik nuklir sampai ke rumah.'],
+mets:[
+ {k:'thm',l:'Daya termal',u:'MWth',d:0,max:3000,c:'#c9a0ff'},
+ {k:'tc',l:'Suhu pendingin',u:'°C',d:0,max:330,c:'#ff8a5c'},
+ {k:'bar',l:'Tekanan uap',u:'bar',d:0,max:160,c:'#e8f4ff'},
+ {k:'rpm',l:'Putaran turbin',u:'RPM',d:0,max:1500,c:C_OK},
+ {k:'P',l:'Daya listrik',u:'MW',d:0,max:1000,c:C_E},
+ {k:'kV',l:'Tegangan',u:'kV',d:0,max:150,c:C_E}],
+hot:{1:['thm'],2:['thm','tc'],3:['bar','tc'],4:['rpm','bar'],5:['P','kV'],6:['kV','P'],7:['P']},
+fx:{h:'Panas fisi menjadi listrik',s:'η = P / Q̇',AL:'Panas reaktor',BL:'Listrik keluar',
+ eq:st=>`<i>η</i> = ${fmt(st.P,0)} MW ÷ ${fmt(st.thm,0)} MW<sub>th</sub>`,
+ A:st=>[fmt(st.thm,0),'MWth'],B:st=>[fmt(st.P,0),'MW'],
+ eff:st=>st.thm>10?[clamp(st.P/st.thm,0,1),Math.round(clamp(st.P/st.thm,0,1)*100)+'%','sisanya terbuang di kondensor']:[0,'—','belum kritis']},
+src:'Angka contoh PLTN PWR 1.000 MW: pengayaan 3–5%, loop primer 155 bar/315 °C, turbin 1.500 RPM, generator 4 kutub, 50 Hz.'
+};
+function drawCore(cx,cy,xr){
+  const a=clamp(xr*1.5,0,1);ctx.globalAlpha=a;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  glowW(cx,cy,1.2,90,'#6fc9ff',.22+ .25*st.fission,.9);
+  ctx.restore();
+  cyl(cx,cy,.15,1.75,.85,'#33414f',{a:.85});
+  for(let i=0;i<5;i++){
+    const x=cx-.5+i*.25;
+    lineW([[x,cy-.5,1.7],[x,cy-.5,.2]],'#c9d6e2',1.6);
+    lineW([[x,cy-.5,.2],[x,cy-.5,1.7]],'rgba(120,220,255,.35)',.8);
+  }
+  for(let i=0;i<8;i++){const th=time*.4+i/8*Math.PI*2;const p=P(cx+Math.cos(th)*.7,cy+Math.sin(th)*.7,.9);
+    glow(p[0],p[1],8,'#9fe0ff',.5*st.fission)}
+  fillW([[cx-.9,cy-.9,1.78],[cx+.9,cy-.9,1.78],[cx+.9,cy+.9,1.78],[cx-.9,cy+.9,1.78]],'rgba(120,200,255,.10)');
+  ctx.globalAlpha=1;
+}
+
+/* ================= PLTS ================= */
+const PLTS={
+id:'plts',code:'PLTS',c:'#ffd166',short:'Surya',
+full:'Pembangkit Listrik Tenaga Surya',sub:'Dari sinar matahari sampai listrik di rumah',
+cam0:[8.6,6.4,2.2,1.12],
+scene(st){
+  ground(.6,6.6,10.6,7.0,'#6b5a35',{grid:6});
+  ground(1.2,1.6,7.0,4.0,'#6b5a35',{grid:4});
+  ground(11.0,7.2,4.4,2.4,'#3a3d3f');
+  ground(11.4,10.8,4.6,2.8,'#1f3324');
+  road([[10.4,9.4],[12.2,9.6],[14.8,9.4]],1.0);
+  // PV fields
+  const rowsF=(x0,y0,nx,ny,seed)=>{
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      const x=x0+i*1.28,y=y0+j*1.16;
+      add(x+y,()=>{shadowW(x+.5,y+.35,0,26,.3);panel(x,y,0,1.06,.62,.36+(i+j)%2*.06,st.sun)});
+    }
+  };
+  rowsF(1.0,7.4,7,4);
+  rowsF(2.0,2.2,5,3);
+  // DC cable trench from the array to the inverter
+  const dcTr=[[9.8,8.0,.045],[10.5,8.05,.045],[11.25,8.1,.38]];
+  lineW(dcTr,'#1b2733',6);lineW(dcTr,'#30465b',3);
+  flowPath(dcTr,'#ffd166',{a:.34,size:1.8,gap:10,speed:22+22*(st.dc||0)});
+  // combiner / junction boxes at the row ends
+  [[9.35,8.9],[9.5,7.2],[9.55,5.4]].forEach(([x,y],i)=>{
+    box(x,y,0,.34,.32,.38,'#4f6173');
+    lineW([[x+.17,y+.32,.06],[x+.17,y+.32,.3]],'#8b98a5',1);
+    glowW(x+.17,y+.16,.45,15,'#ffd166',.10*(st.dc||0),.7);
+  });
+  add(12.6,()=>{
+    box(11.3,7.5,0,1.3,1.2,.75,'#59687a');
+    fillW([[11.4,7.6,.5],[11.4,8.5,.5],[11.4,8.5,.62],[11.4,7.6,.62]],'#2b3946');
+    if(st.dc>.2)lineW([[11.9,8.4,.5],[12.4,8.7,.5]],'rgba(255,181,71,.5)',1.4);
+    box(12.55,7.55,0,.62,.82,.82,'#4a5c6f');
+    for(let i=0;i<3;i++)lineW([[12.62,7.64+i*.2,.1],[12.62,7.64+i*.2,.66]],'rgba(180,220,245,.18)',1);
+    if(st.dc>.2){ctx.save();ctx.globalCompositeOperation='lighter';glowW(12.85,7.95,.85,26,'#ffb547',.14*st.dc,.7);ctx.restore()}
+  });
+  add(14.2,()=>{
+    transformer(12.9,7.9,.02,1,st.excite);
+    for(let i=0;i<3;i++)lineW([[12.4,8.8+i*.2,.02],[14.9,8.8+i*.2,.02]],'#9aa7b4',1);
+    if(st.grid>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(13.6,8.4,1.2,52,'#ffb547',.12*st.grid,.6);ctx.restore()}
+  });
+  add(16.2,()=>pylon(15.6,9.9,0,5.3,'#93a5b8',1));
+  add(14.0,()=>{
+    ground(14.85,10.95,1.9,1.3,'#2a3236',{grid:3});
+    box(15.0,11.1,0,.55,.45,.55,'#5b6b7c');
+    box(15.65,11.15,0,.52,.42,.68,'#6b7885');
+    for(let i=0;i<2;i++)lineW([[15.1+i*.55,11.1,0],[15.1+i*.55,11.1,.92]],'#8b98a5',1);
+    lineW([[15.05,11.52,0],[16.15,11.52,0]],'#7f8b98',1);
+    if(st.town>.3){ctx.save();ctx.globalCompositeOperation='lighter';glowW(15.5,11.3,.75,36,'#ffb547',.15*st.town,.7);ctx.restore()}
+  });
+  town([],12.0,11.3,3,2,st.town,41);
+  treesAdd(scatter(7,101,.5,.4,4.0,1.4));
+  treesAdd(scatter(6,102,15.4,1.0,17.6,6.0));
+  treesAdd(scatter(5,103,2.0,14.0,10.0,13.9));
+  flush();
+  // sun glow over field
+  if(st.sun>.05){ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<5;i++){const p=P(2.2+i*1.9,12.6,.9);glow(p[0],p[1],90,'#ffd166',.07*st.sun,.4)}
+    ctx.restore()}
+  wires([[15.6,9.9,4.5],[13.6,8.8,1.2]],.6,'rgba(150,170,190,.5)',1);
+  if(st.town>.3)wires([[13.2,11.9,1.5],[15.0,12.0,1.5]],.3,'rgba(120,140,160,.3)',.8);
+},
+labels:[
+ {id:'sun',nm:'Iradiasi matahari',at:()=>[3.4,11.4,1.1],step:0,v:()=>`${fmt(st.G,0)} W/m²`},
+ {id:'pv',nm:'Modul PV',at:()=>[5.4,8.4,.8],step:1,v:()=>`${fmt(st.Pdc,1)} MW DC`},
+ {id:'inv',nm:'Inverter',at:()=>[12.0,8.1,1.0],step:2,v:()=>st.dc>.3?`${fmt(st.Pac,1)} MW AC`:'Menunggu DC'},
+ {id:'trf',nm:'Trafo step-up',at:()=>[13.4,8.1,1.4],step:3,v:()=>st.grid>.4?'20 → 150 kV':'Siaga'},
+ {id:'twr',nm:'Menara SUTT',at:()=>[15.6,9.9,5.3],step:4,v:()=>st.grid>.2?`150 kV · ${fmt(st.Pac,1)} MW`:'Belum bertegangan'},
+ {id:'gi',nm:'Gardu induk',at:()=>[15.5,11.4,1.25],step:5,v:()=>st.grid>.6?'150 → 20 kV':'Menunggu'},
+ {id:'twn',nm:'Rumah warga',at:()=>[13.0,12.2,1.1],step:6,v:()=>st.town>.5?'220 V · menyala':'Gelap'},
+],
+focus:[[.8,6.6,10.4,7.0],[.8,6.6,10.4,7.0],[11.2,7.4,1.6,1.5],[12.2,7.2,3.2,2.4],[14.6,8.6,2.2,2.4],[11.4,10.8,4.8,2.8],[11.4,10.8,4.8,2.8]],
+routes:[
+ {pts:[[1.6,9.4,.7],[4.4,8.6,.7],[7.6,8.0,.7],[10.2,7.9,.6]],col:'#ffd166',mode:0,at:1,flow:.4},
+ {pts:[[10.4,7.9,.6],[11.4,8.0,.7]],col:'#ffd166',mode:2,at:2,flow:.6},
+ {pts:[[12.2,8.0,.8],[13.0,8.2,1.0]],col:C_E,mode:2,at:3,flow:.7},
+ {pts:[[13.4,8.4,1.2],[14.4,8.8,2.4],[15.4,9.6,4.4]],col:C_E,mode:2,at:4,flow:.8},
+ {pts:[[15.6,9.9,4.6],[15.5,10.7,2.2],[15.4,11.3,1.1]],col:C_E,mode:2,at:5,flow:.6},
+ {pts:[[15.4,11.4,1.0],[14.4,11.7,.8],[13.1,12.0,.7]],col:C_E,mode:2,at:6,flow:.55},
+],
+steps:[
+ {k:'Sumber',name:'Matahari',c:'#ffd166',title:'Sinar matahari mengenai ladang panel',
+  body:'PLTS mengubah cahaya menjadi listrik tanpa bagian bergerak. Di Indonesia iradiasi puncak sekitar <b>1.000 W/m²</b>, cukup untuk 4–5 jam setara puncak setiap hari.',
+  fact:'Energi matahari yang jatuh di bumi dalam satu jam lebih besar dari konsumsi listrik seluruh dunia selama setahun.',
+  cam:[8.0,6.6,2.4,1.12],m:{G:950,Pdc:0,Pac:0,kV:0,f:0},
+  s:{sun:1,dc:0,grid:0,town:0,xray:0,excite:0,gen:0}},
+ {k:'Sel PV',name:'Modul surya',c:'#ffd166',title:'Sel silikon menghasilkan arus DC',
+  body:'Foton menembak atom silikon dan membebaskan elektron. Sambungan p-n di dalam sel mengarahkan elektron menjadi arus <b>DC</b>. Semakin terang cahayanya, semakin besar arusnya.',
+  fact:'Suhu tinggi justru menurunkan tegangan panel. Karena itu panel dipasang dengan celah udara di belakangnya agar tetap dingin.',
+  cam:[6.6,9.4,2.0,1.4],m:{G:980,Pdc:44,Pac:0,kV:0,f:0,dc:.7,e:0},
+  s:{sun:1,dc:.7,grid:0,town:0,xray:0,excite:0,gen:0}},
+ {k:'DC → AC',name:'Inverter',c:'#ffb547',title:'Inverter mengubah DC menjadi AC',
+  body:'Inverter memotong arus DC menjadi gelombang AC <b>50 Hz</b> yang sinkron dengan jaringan. Di sini juga dipantau titik daya maksimum (MPPT) agar panel selalu bekerja optimal.',
+  fact:'Inverter adalah titik lemah pertama PLTS. Umurnya sekitar 10–15 tahun, lebih pendek dari panel yang bisa 25–30 tahun.',
+  cam:[9.8,8.4,1.9,1.6],m:{G:1000,Pdc:50,Pac:48,kV:.4,f:50},
+  s:{sun:1,dc:1,grid:0,town:0,xray:0,excite:0,gen:0}},
+ {k:'Trafo',name:'Trafo & kubikel',c:C_E,title:'Tegangan naik ke 20 kV',
+  body:'Trafo step-up menaikkan 400 V dari inverter menjadi <b>20 kV</b> untuk jaringan pengumpul. Kubikel dan proteksi menjaga agar gangguan di satu blok tidak menjalar.',
+  fact:'PLTS utilitas skala besar memakai ratusan inverter yang diparalel. Trafo pengumpul menjadi tulang punggung pengelompokannya.',
+  cam:[12.6,8.0,1.9,1.55],m:{G:1000,Pdc:52,Pac:50,kV:20,f:50},
+  s:{sun:1,dc:1,grid:.6,town:0,xray:0,excite:1,gen:.5}},
+ {k:'Jaringan',name:'SUTT',c:C_E,title:'Trafo menaikkan ke 150 kV',
+  body:'Trafo utama menaikkan 20 kV ke <b>150 kV</b>, lalu menara SUTT membawa daya ke gardu induk. Karena outputnya fluktuatif, grid butuh cadangan daya lain.',
+  fact:'PLTS menghasilkan paling banyak saat siang, sedangkan beban puncak sering sore. Baterai atau PLTA pompa membantu menggeser waktunya.',
+  cam:[14.0,8.2,1.9,1.45],m:{G:1000,Pdc:52,Pac:50,kV:150,f:50},
+  s:{sun:1,dc:1,grid:1,town:0,xray:0,excite:1,gen:.8}},
+ {k:'Gardu',name:'Gardu induk',c:C_E,title:'Gardu induk menurunkan tegangan',
+  body:'Gardu induk menurunkan 150 kV ke <b>20 kV</b> untuk distribusi kota. Dari gardu, penyulang membawa listrik ke trafo-trafo di jalan.',
+  fact:'Semakin dekat pembangkit ke beban, semakin kecil rugi saluran. PLTS atap di kota menghemat jaringan transmisi.',
+  cam:[12.2,9.8,1.8,1.4],m:{G:1000,Pdc:52,Pac:50,kV:150,f:50},
+  s:{sun:1,dc:1,grid:1,town:.4,xray:0,excite:1,gen:1}},
+ {k:'Warga',name:'Gardu & rumah',c:C_OK,title:'Listrik surya sampai ke rumah',
+  body:'Trafo distribusi menurunkan 20 kV ke <b>220 V</b>. Pada siang hari, panel di atap warga bisa ikut menyuplai jaringan, bukan hanya mengambil darinya.',
+  fact:'PLTS atap tanpa baterai tetap menghemat karena kelebihan daya diekspor ke jaringan (net metering).',
+  cam:[9.6,9.6,1.8,1.35],m:{G:1000,Pdc:52,Pac:50,kV:150,f:50},
+  s:{sun:.9,dc:1,grid:1,town:1,xray:0,excite:1,gen:1}},
+],
+chain:[['Surya','#ffd166'],['DC','#ffd166'],['AC','#ffb547'],['Trafo',C_E],['Jaringan',C_E]],
+chainOf:[0,0,1,2,3,3,4],
+routeNames:[['Iradiasi','#ffd166'],['Modul PV','#ffd166'],['Inverter',C_E],['Trafo',C_E],['SUTT',C_E],['Gardu',C_E],['Rumah',C_OK]],
+range:[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6]],
+next:['Foton akan membangkitkan arus DC di modul.',
+ 'Inverter mengubah DC menjadi AC 50 Hz.',
+ 'Trafo menaikkan tegangan ke 20 kV.',
+ 'SUTT membawa daya ke gardu induk.',
+ 'Gardu induk menurunkan tegangan untuk distribusi.',
+ 'Trafo distribusi menurunkannya ke 220 V.',
+ 'Siklus selesai: energi surya sampai ke rumah.'],
+mets:[
+ {k:'G',l:'Iradiasi',u:'W/m²',d:0,max:1050,c:'#ffd166'},
+ {k:'Pdc',l:'Daya DC',u:'MW',d:1,max:56,c:'#ffd166'},
+ {k:'Pac',l:'Daya AC',u:'MW',d:1,max:54,c:C_E},
+ {k:'kV',l:'Tegangan',u:'kV',d:0,max:150,c:C_E},
+ {k:'f',l:'Frekuensi',u:'Hz',d:0,max:50,c:C_E}],
+hot:{1:['G'],2:['G','Pdc'],3:['Pdc','Pac'],4:['Pac','kV'],5:['kV','Pac'],6:['Pac'],7:['Pac']},
+fx:{h:'Cahaya menjadi listrik',s:'P = G · A · η',AL:'Radiasi diterima',BL:'Listrik keluar',
+ eq:st=>`<i>P</i><sub>DC</sub> = ${fmt(st.G,0)} W/m² × A × η`,
+ A:st=>[fmt(st.G,0),'W/m²'],B:st=>[fmt(st.Pac,1),'MW'],
+ eff:st=>st.G>10&&st.Pdc>0.1?[clamp(st.Pac/ (st.Pdc||1),0,1),Math.round(clamp(st.Pac/(st.Pdc||1),0,1)*100)+'% konversi inverter','rugi kabel & inverter']:[0,'—','tidak ada radiasi']},
+src:'Angka contoh PLTS 50 MW AC: iradiasi puncak 1.000 W/m², modul silikon efisiensi 21%, inverter 98%, trafo 20/150 kV.'
+};
+
+/* ================= PLTP (PANAS BUMI) ================= */
+function geowell(x,y,h=1.9){
+  shadowW(x+.2,y+.2,0,30,.4);
+  cyl(x,y,0,.5,.24,'#7d8b99');
+  ell(x,y,.5,.24,'#a3b0bd');
+  const w=.58;
+  [[-w,-w],[w,-w],[w,w],[-w,w]].forEach(([dx,dy])=>lineW([[x+dx,y+dy,0],[x,y,h]],'#8a97a4',1.5));
+  for(let i=1;i<3;i++){const u=i/3,z=h*u,k=w*(1-u);
+    lineW([[x-k,y-k,z],[x+k,y-k,z]],'rgba(185,205,220,.32)',.8);
+    lineW([[x-k,y+k,z],[x+k,y+k,z]],'rgba(185,205,220,.32)',.8);
+    lineW([[x-k,y-k,z],[x-k,y+k,z]],'rgba(185,205,220,.28)',.8);
+    lineW([[x+k,y-k,z],[x+k,y+k,z]],'rgba(185,205,220,.28)',.8);
+  }
+  lineW([[x-.16,y-.16,h],[x+.16,y-.16,h],[x+.16,y+.16,h],[x-.16,y+.16,h]],'#b6c2ce',1.2,true);
+  box(x-.13,y-.13,h,.26,.26,.28,'#687684');
+  const p=P(x,y,1.02);
+  ctx.beginPath();ctx.arc(p[0],p[1],5.2,0,7);ctx.strokeStyle='#c9a26b';ctx.lineWidth=1.4;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(p[0]-3.2,p[1]);ctx.lineTo(p[0]+3.2,p[1]);ctx.moveTo(p[0],p[1]-3.2);ctx.lineTo(p[0],p[1]+3.2);
+  ctx.strokeStyle='rgba(201,162,107,.75)';ctx.lineWidth=1;ctx.stroke();
+}
+function volcano(cx,cy,z,h,r,col='#3f4438',hot=0){
+  const b=P(cx,cy,z),top=P(cx,cy,z+h);
+  const rx=r*RX,ry=r*RY,cr=r*.36,crx=cr*RX,cry=cr*RY;
+  ctx.beginPath();ctx.ellipse(b[0],b[1],rx*1.04,ry*1.04,0,0,7);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(b[0]-rx,b[1]);
+  ctx.bezierCurveTo(b[0]-rx*.92,b[1]-h*T*.26,b[0]-crx*1.9,top[1]+h*T*.3,top[0]-crx,top[1]);
+  ctx.lineTo(top[0]+crx,top[1]);
+  ctx.bezierCurveTo(b[0]+crx*1.9,top[1]+h*T*.3,b[0]+rx*.92,b[1]-h*T*.26,b[0]+rx,b[1]);
+  ctx.ellipse(b[0],b[1],rx,ry,0,0,Math.PI,false);
+  ctx.closePath();
+  const g=ctx.createLinearGradient(b[0]-rx,top[1],b[0]+rx,b[1]);
+  g.addColorStop(0,shade(col,.28));g.addColorStop(.26,shade(col,.78));
+  g.addColorStop(.58,shade(col,.55));g.addColorStop(1,shade(col,.22));
+  ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle='rgba(150,180,150,.16)';ctx.lineWidth=1;ctx.stroke();
+  ctx.save();ctx.clip();
+  for(let m=-.6;m<=.61;m+=.3){
+    ctx.beginPath();ctx.moveTo(top[0]+m*crx,top[1]+Math.abs(m)*cry*.2);
+    ctx.quadraticCurveTo(b[0]+m*rx*1.55,b[1]-h*T*.4,b[0]+m*rx*1.04,b[1]+Math.abs(m)*ry*.1);
+    ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(top[0]+m*crx+1.2,top[1]+Math.abs(m)*cry*.2);
+    ctx.quadraticCurveTo(b[0]+m*rx*1.55+1.2,b[1]-h*T*.4,b[0]+m*rx*1.04+1.2,b[1]+Math.abs(m)*ry*.1);
+    ctx.strokeStyle='rgba(190,205,175,.05)';ctx.lineWidth=.9;ctx.stroke();
+  }
+  for(let u=.34;u<.9;u+=.22){
+    const y=lerp(b[1],top[1],u),w=lerp(1,.36,u)*rx;
+    ctx.beginPath();ctx.moveTo(b[0]-w,y+ry*.16);
+    ctx.quadraticCurveTo(b[0],y-ry*.22,b[0]+w,y+ry*.16);
+    ctx.strokeStyle='rgba(0,0,0,.10)';ctx.lineWidth=1;ctx.stroke();
+  }
+  if(hot>.05)for(let i=0;i<3;i++){
+    const m=(i-1)*.34;
+    ctx.beginPath();ctx.moveTo(top[0]+m*crx,top[1]+cry*.25);
+    ctx.quadraticCurveTo(b[0]+m*rx*1.15,b[1]-h*T*.55,b[0]+m*rx*.9,b[1]-h*T*.18);
+    ctx.strokeStyle=`rgba(255,140,80,${.16+.18*hot})`;ctx.lineWidth=1.6;ctx.stroke();
+  }
+  ctx.restore();
+  ctx.beginPath();ctx.ellipse(top[0],top[1],crx,cry,0,0,7);ctx.fillStyle='#241c18';ctx.fill();
+  ctx.strokeStyle='rgba(220,180,140,.28)';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(top[0],top[1]+cry*.18,crx*.72,cry*.66,0,0,7);ctx.fillStyle='#3a1f16';ctx.fill();
+  if(hot>.02){
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    glow(top[0],top[1],cr*RX*1.9,'#ff7a3c',.22*hot,.65);
+    glow(top[0],top[1],cr*RX*.8,'#ffcf7a',.3*hot,.8);
+    ctx.restore();
+    plume(cx,cy,z+h,cr*.9,.55*hot);
+    plume(cx,cy,z+h,cr*.55,.32*hot);
+  }
+}
+const PLTP={
+id:'pltp',code:'PLTP',c:'#ff9c72',short:'Panas bumi',
+full:'Pembangkit Listrik Tenaga Panas Bumi',sub:'Dari uap panas bumi sampai listrik di rumah',
+cam0:[8.4,6.2,1.9,1.1],
+scene(st){
+  ground(.8,7.4,4.1,4.6,'#3c3a36',{grid:5});
+  ground(4.2,3.0,7.2,4.6,'#3a3d3f');
+  ground(9.0,2.8,3.2,3.2,'#2a3236',{grid:4});
+  ground(11.6,6.6,4.0,3.0,'#2a3236',{grid:4});
+  ground(5.6,10.6,4.4,2.9,'#1f3324');
+  ground(1.2,12.5,2.2,1.8,'#34383c');
+  road([[4.4,9.9],[6.4,9.8],[9.0,10.0],[12.6,9.8]],1.0);
+  road([[8.6,7.4],[8.8,9.9]],.8);
+
+  // the volcano that heats the reservoir below the well field
+  add(.5,()=>volcano(2.0,5.0,0,3.4,2.8,'#3f4438',.6+.4*(st.res||0)));
+
+  // hot spring, ground fractures and fumaroles above the reservoir
+  const hot=st.res||0;
+  ell(1.45,11.35,.035,.76,'#4a3a2e');
+  ell(1.45,11.35,.04,.64,'#123f4a');
+  ell(1.45,11.35,.045,.55,'rgba(80,210,205,.5)');
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  glowW(1.45,11.35,.4,48,'#ff9c72',.06+.13*hot,.6);
+  const cracks=[[[1.1,10.45],[2.0,10.55],[2.9,10.4],[4.4,10.55]],[[1.2,11.9],[2.1,11.75],[3.0,11.9],[4.3,11.8]]];
+  for(const cr of cracks)lineW(cr.map(([x,y])=>[x,y,.03]),`rgba(255,122,60,${.04+.10*hot})`,1.1);
+  for(let i=0;i<4;i++){const x=1.5+i*.8,y=11.5+Math.sin(i*1.9)*.35;
+    glowW(x,y,.06,22,'#ff7a3c',.03+.07*hot,.5)}
+  ctx.restore();
+  if(hot>.1){
+    for(let i=0;i<4;i++)plume(1.0+i*.78,11.9+Math.sin(i*2.1)*.3,.05,1.0,.32*hot);
+    plume(1.45,11.35,.06,.8,.42*hot);
+  }
+
+  // production wells
+  add(11.0,()=>geowell(1.7,9.3,2.0));
+  add(13.2,()=>geowell(3.0,10.2,1.85));
+  pipe([[1.7,9.5,.55],[2.4,9.4,.55],[3.2,9.0,.55],[4.9,8.7,1.05]],.14,'#8a98a5');
+  pipe([[3.0,10.4,.55],[3.6,9.8,.55],[4.9,9.0,1.05]],.12,'#8a98a5');
+  flowPath([[1.7,9.52,.58],[2.4,9.42,.58],[3.2,9.02,.58],[4.9,8.72,1.08]],'#ffd7a8',{a:.5,size:1.8,gap:10,speed:26+40*(st.well||0)});
+  flowPath([[3.0,10.42,.58],[3.6,9.82,.58],[4.9,9.02,1.08]],'#ffd7a8',{a:.44,size:1.6,gap:11,speed:22+34*(st.well||0),phase:6});
+
+  // separator vessel: steam leaves the top, brine leaves the bottom
+  add(14.2,()=>{
+    [[-.3,-.26],[.3,-.26],[.3,.26],[-.3,.26]].forEach(([dx,dy])=>
+      lineW([[5.6+dx,8.5+dy,0],[5.6+dx,8.5+dy,1.02]],'#6d7b88',2));
+    cyl(5.6,8.5,1.0,3.0,.5,'#aebbc7');
+    ell(5.6,8.5,1.0,.5,'#c9d5df');
+    dome(5.6,8.5,3.0,.5,'#c2ceda');
+    const p=P(5.2,8.5,2.35);
+    ctx.beginPath();ctx.arc(p[0],p[1],6,0,7);ctx.fillStyle='#1a2633';ctx.fill();
+    ctx.strokeStyle='#c9d5df';ctx.lineWidth=1.2;ctx.stroke();
+    const a=lerp(-2.3,2.3,clamp((st.bar||0)/16,0,1));
+    ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+Math.cos(a)*4,p[1]+Math.sin(a)*4);
+    ctx.strokeStyle=st.bar>1?'#ffb547':'#6f819b';ctx.lineWidth=1;ctx.stroke();
+    pipe([[5.6,8.5,3.02],[5.6,7.7,2.9],[5.4,6.9,2.42],[5.5,6.05,2.2]],.15,'#c7d3de');
+    flowPath([[5.6,8.5,3.05],[5.6,7.7,2.93],[5.4,6.9,2.45],[5.5,6.05,2.23]],'#eef8ff',{a:.55,size:2,gap:11,speed:34+48*(st.steam||0)});
+    pipe([[5.6,8.5,1.1],[5.2,9.3,.5],[4.0,10.9,.18],[2.0,12.8,.18]],.12,'#9b7258');
+    flowPath([[5.6,8.5,1.13],[5.2,9.3,.53],[4.0,10.9,.21],[2.0,12.8,.21]],'#c99a76',{a:.38,size:1.7,gap:12,speed:18+16*(st.sep||0)});
+    if((st.sep||0)>.2){ctx.save();ctx.globalCompositeOperation='lighter';glowW(5.6,8.5,2.1,42,'#ffcf9a',.10*st.sep,.6);ctx.restore()}
+  });
+
+  // powerhouse: steam turbine and generator
+  add(9.4,()=>{
+    shadowW(6.2,6.4,0,100,.45);
+    const xr=st.xray,wa=lerp(1,.12,xr);
+    if(xr>.02)drawSteamTurbine(5.5,5.0,xr);
+    box(4.2,3.4,0,1.4,3.0,1.5,'#4a5d70',{a:wa});
+    box(5.8,3.4,0,1.9,3.0,2.0,'#46586b',{a:wa});
+    if(wa>.1){for(let i=0;i<4;i++)lineW([[7.7,3.6+i*.7,.1],[7.7,3.6+i*.7,1.9]],'rgba(255,190,120,.10)',1)}
+    if(st.gen>.2){ctx.save();ctx.globalCompositeOperation='lighter';glowW(7.6,4.9,1.0,44,'#ffb547',.14*st.gen,.7);ctx.restore()}
+    if(wa>.1)box(6.4,6.4,0,1.4,1.0,.8,'#3d4d5e',{a:wa});
+    pipe([[7.6,5.3,.35],[8.7,4.9,.35],[9.9,4.3,.35]],.10,'#6f8fa2');
+    flowPath([[7.62,5.3,.38],[8.7,4.9,.38],[9.88,4.3,.38]],'#8fd3ff',{a:.34,size:1.7,gap:11,speed:22+20*(st.steam||0)});
+    box(4.45,6.8,0,.55,.5,.62,'#5d6f80');
+    cyl(4.72,7.05,0,.62,.18,'#8b98a5');
+  });
+
+  // condenser, cooling tower and reinjection pump
+  add(11.4,()=>{
+    cooling(10.6,3.9,0,3.6,1.35,'#96a3b0',st.steam);
+    box(9.4,5.4,0,1.2,.9,.7,'#4b5d6e');
+    for(let i=0;i<3;i++)lineW([[9.5,5.5+i*.22,.1],[10.5,5.5+i*.22,.1]],'rgba(160,220,255,.2)',1);
+    if((st.steam||0)>.2){ctx.save();ctx.globalCompositeOperation='lighter';glowW(10.0,5.3,.6,30,'#8fd3ff',.10*st.steam,.6);ctx.restore()}
+  });
+
+  // reinjection well returns the brine to the reservoir
+  add(15.4,()=>{
+    geowell(2.0,13.3,1.5);
+    if((st.well||0)>.3){ctx.save();ctx.globalCompositeOperation='lighter';glowW(2.0,13.3,.25,34,'#c99a76',.10*st.well,.6);ctx.restore()}
+  });
+
+  // substation and transmission
+  add(15.2,()=>{
+    transformer(12.9,7.1,.02,1,st.excite);
+    for(let i=0;i<3;i++)lineW([[12.2,8.0+i*.22,.02],[15.0,8.0+i*.22,.02]],'#9aa7b4',1);
+    if(st.grid>.05){ctx.save();ctx.globalCompositeOperation='lighter';glowW(13.6,7.6,1.2,52,'#ffb547',.12*st.grid,.6);ctx.restore()}
+  });
+  add(16.6,()=>pylon(15.7,9.6,0,5.3,'#93a5b8',1));
+  town([],6.4,11.4,3,2,st.town,51);
+  treesAdd(scatter(4,111,.4,4.2,1.3,6.6));
+  treesAdd(scatter(3,115,4.7,1.0,6.2,2.6));
+  treesAdd(scatter(6,112,15.4,1.2,17.6,5.4));
+  treesAdd(scatter(5,113,11.2,10.2,14.6,13.4,(x,y)=>inRect(x,y,[11.6,6.6,15.6,9.6],.3)));
+  treesAdd(scatter(4,114,.4,13.2,1.1,14.4));
+  flush();
+  wires([[15.7,9.6,4.5],[13.6,8.0,1.2]],.6,'rgba(150,170,190,.5)',1);
+  if(st.town>.3)wires([[7.4,11.8,1.5],[10.0,11.9,1.5]],.3,'rgba(120,140,160,.3)',.8);
+},
+labels:[
+ {id:'res',nm:'Reservoir panas bumi',at:()=>[1.8,11.2,1.1],step:0,v:()=>(st.res||0)>.3?'250–300 °C':'Belum mengalir'},
+ {id:'vol',nm:'Gunung api',at:()=>[2.0,5.0,3.5],step:0,v:()=>'Sumber panas reservoir'},
+ {id:'well',nm:'Sumur produksi',at:()=>[3.0,10.2,2.2],step:1,v:()=>(st.well||0)>.3?'≈400 t/jam':'Sumur tertutup'},
+ {id:'sep',nm:'Separator uap',at:()=>[5.6,8.5,3.7],step:2,v:()=>(st.sep||0)>.3?`${fmt(st.bar,0)} bar`:'Menunggu fluida'},
+ {id:'trb',nm:'Turbin uap',at:()=>[5.5,5.0,1.75],step:3,v:()=>`${Math.round(st.rpm)} RPM`},
+ {id:'gen',nm:'Generator',at:()=>[7.2,5.0,1.7],step:4,v:()=>st.gen>.4?'11 kV · 50 Hz':'Belum sinkron'},
+ {id:'ctw',nm:'Menara pendingin',at:()=>[10.6,3.9,4.7],step:3,v:()=>st.steam>.3?'Uap air, bukan asap':'Dingin'},
+ {id:'reinj',nm:'Sumur reinjeksi',at:()=>[2.0,13.3,1.8],step:2,v:()=>(st.well||0)>.3?'Air kembali':'Siaga'},
+ {id:'twr',nm:'Menara SUTT',at:()=>[15.7,9.6,5.3],step:5,v:()=>st.grid>.2?`150 kV · ${fmt(st.P,0)} MW`:'Belum bertegangan'},
+ {id:'twn',nm:'Rumah warga',at:()=>[7.6,12.0,1.1],step:6,v:()=>st.town>.5?'220 V · menyala':'Gelap'},
+],
+focus:[[0.9,8.4,3.7,3.4],[1.3,8.8,2.3,2.3],[4.9,7.9,1.5,1.7],[4.2,3.3,3.6,3.2],[5.8,3.3,2.0,3.2],[11.7,6.6,4.0,3.0],[5.7,10.7,4.3,2.8]],
+routes:[
+ {pts:[[1.9,11.3,.25],[2.0,10.4,.5],[1.75,9.6,.9]],col:'#ff8a5c',mode:0,at:0,flow:.35},
+ {pts:[[3.3,11.4,.25],[3.2,10.7,.5],[3.0,10.3,.9]],col:'#ff8a5c',mode:0,at:0,flow:.35},
+ {pts:[[3.0,10.2,1.0],[3.6,9.7,1.0],[4.6,9.0,1.05],[5.3,8.6,1.2]],col:'#ffd7a8',mode:0,at:1,flow:.55},
+ {pts:[[5.6,8.5,3.05],[5.6,7.6,2.9],[5.5,6.7,2.55],[5.5,6.05,2.2]],col:'#eef8ff',mode:0,at:2,flow:.65},
+ {pts:[[7.2,5.0,1.2],[8.0,5.4,1.15],[8.8,6.2,1.15]],col:C_E,mode:2,at:3,flow:.6},
+ {pts:[[8.8,6.2,1.2],[10.2,6.9,1.1],[12.4,7.2,1.15]],col:C_E,mode:2,at:4,flow:.8},
+ {pts:[[13.2,7.4,1.2],[14.3,8.4,2.6],[15.6,9.4,4.4]],col:C_E,mode:2,at:5,flow:.8},
+ {pts:[[15.7,9.6,4.6],[13.2,10.8,2.2],[10.2,11.6,1.1],[8.0,11.9,1.0]],col:C_E,mode:2,at:6,flow:.6},
+],
+steps:[
+ {k:'Sumber',name:'Panas bumi',c:'#ff8a5c',title:'Panas bumi tersimpan di reservoir',
+  body:'Air hujan meresap ke batuan panas di kedalaman 1–3 km. Gunung berapi di belakang pembangkit memanaskan batuan itu, dan airnya mencapai <b>250–300 °C</b>, tetapi tekanan tinggi menahannya tetap cair.',
+  fact:'Indonesia berada di Cincin Api Pasifik dan menyimpan sekitar 40% potensi panas bumi dunia. Baru sebagian kecil yang sudah dimanfaatkan.',
+  cam:[5.2,8.6,2.4,1.15],m:{thm:450,bar:0,tc:290,rpm:0,P:0,kV:0},
+  s:{res:1,well:0,sep:0,steam:0,spin:0,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Sumur',name:'Sumur produksi',c:'#ff8a5c',title:'Sumur produksi mengalirkan fluida panas',
+  body:'Sumur dibor hingga menembus reservoir. Fluida panas naik sendiri karena tekanan reservoir, membawa campuran uap dan air asin ke kepala sumur.',
+  fact:'Satu sumur bisa menghasilkan 10–20 MW. Uapnya juga mengandung gas seperti CO₂ dan H₂S yang harus dipisahkan sebelum masuk turbin.',
+  cam:[4.4,8.9,2.2,1.5],m:{thm:120,bar:10,tc:240,rpm:0,P:0,kV:0},
+  s:{res:1,well:1,sep:0,steam:0,spin:0,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Separasi',name:'Separator',c:'#ffd7a8',title:'Separator memisahkan uap dan air',
+  body:'Campuran masuk separator. Uap keluar di bagian atas menuju turbin, sedangkan air asin turun dan dikembalikan ke sumur reinjeksi agar reservoir tidak kering.',
+  fact:'Tekanan separator dijaga sekitar 10–15 bar. Terlalu rendah membuat uap kotor, terlalu tinggi membuat energi yang diambil berkurang.',
+  cam:[6.4,8.0,2.0,1.55],m:{thm:380,bar:12,tc:190,rpm:0,P:0,kV:0},
+  s:{res:1,well:1,sep:1,steam:.25,spin:0,gen:0,excite:0,grid:0,town:0,xray:0}},
+ {k:'Mekanik',name:'Turbin uap',c:C_OK,title:'Uap bertekanan memutar turbin',
+  body:'Uap kering 12 bar berekspansi melewati sudu turbin dan memutar poros. Turbin dan generator berputar <b>3.000 RPM</b> agar frekuensinya tetap 50 Hz.',
+  fact:'Setelah melewati turbin, uap didinginkan di kondensor dengan bantuan menara pendingin, lalu airnya disuntikkan kembali ke reservoir.',
+  cam:[7.4,5.2,1.2,1.8],m:{thm:380,bar:12,tc:190,rpm:3000,P:0,kV:0},
+  s:{res:1,well:1,sep:1,steam:1,spin:1,gen:0,excite:0,grid:0,town:0,xray:1}},
+ {k:'Listrik',name:'Generator',c:C_E,title:'Generator sinkron 11 kV',
+  body:'Poros turbin memutar rotor generator. Dengan eksitasi yang tepat, tegangan <b>11 kV</b> dibangkitkan pada 50 Hz, lalu dinaikkan trafo untuk transmisi.',
+  fact:'Efisiensi PLTP sekitar 10–15%, lebih rendah dari PLTU. Tetapi bahan bakarnya tidak dibakar, jadi emisinya jauh lebih kecil.',
+  cam:[8.4,6.0,1.9,1.7],m:{thm:400,bar:12,tc:180,rpm:3000,P:40,kV:11},
+  s:{res:1,well:1,sep:1,steam:1,spin:1,gen:1,excite:1,grid:0,town:0,xray:0}},
+ {k:'Jaringan',name:'Trafo & SUTT',c:C_E,title:'Trafo menaikkan tegangan ke 150 kV',
+  body:'Trafo step-up menaikkan 11 kV menjadi <b>150 kV</b>. Lewat SUTT, daya dikirim ke gardu induk di dekat kota. Uap sisa dikondensasikan dan airnya diinjeksikan kembali.',
+  fact:'PLTP dapat beroperasi 24 jam sebagai baseload, karena panas bumi tidak bergantung pada cuaca seperti surya atau angin.',
+  cam:[11.6,6.8,2.2,1.3],m:{thm:450,bar:12,tc:170,rpm:3000,P:55,kV:150},
+  s:{res:1,well:1,sep:1,steam:1,spin:1,gen:1,excite:1,grid:1,town:0,xray:0}},
+ {k:'Warga',name:'Gardu & rumah',c:C_OK,title:'Listrik panas bumi sampai ke rumah',
+  body:'Gardu induk menurunkan 150 kV ke 20 kV, lalu trafo distribusi menurunkannya ke <b>220 V</b>. Air asin dari separator sudah kembali ke reservoir lewat sumur reinjeksi.',
+  fact:'Pembangkit panas bumi bisa berumur 30–50 tahun. Setelah uapnya berkurang, sumur baru bisa dibor di blok yang sama.',
+  cam:[10.0,9.6,1.8,1.35],m:{thm:450,bar:12,tc:170,rpm:3000,P:55,kV:150},
+  s:{res:1,well:1,sep:1,steam:1,spin:1,gen:1,excite:1,grid:1,town:1,xray:0}},
+],
+chain:[['Panas bumi','#ff8a5c'],['Uap','#e8f4ff'],['Mekanik',C_OK],['Listrik',C_E],['Jaringan',C_E]],
+chainOf:[0,0,1,2,3,4,4],
+routeNames:[['Reservoir','#ff8a5c'],['Sumur','#ff8a5c'],['Separator','#ffd7a8'],['Turbin',C_OK],['Generator',C_E],['Trafo',C_E],['SUTT',C_E],['Gardu',C_E],['Rumah',C_OK]],
+range:[[0,0],[1,1],[2,2],[3,3],[4,4],[5,6],[7,8]],
+next:['Sumur produksi akan mengalirkan fluida panas.',
+ 'Separator memisahkan uap dari air asin.',
+ 'Uap kering mengalir ke turbin.',
+ 'Poros turbin memutar generator.',
+ 'Trafo menaikkan tegangan ke 150 kV.',
+ 'SUTT dan gardu induk menyalurkan listrik ke kota.',
+ 'Siklus selesai: energi panas bumi sampai ke rumah.'],
+mets:[
+ {k:'thm',l:'Panas reservoir',u:'MWth',d:0,max:500,c:'#ff8a5c'},
+ {k:'bar',l:'Tekanan uap',u:'bar',d:0,max:16,c:'#ffd7a8'},
+ {k:'tc',l:'Suhu uap',u:'°C',d:0,max:320,c:'#ff8a5c'},
+ {k:'rpm',l:'Putaran turbin',u:'RPM',d:0,max:3000,c:C_OK},
+ {k:'P',l:'Daya listrik',u:'MW',d:0,max:60,c:C_E},
+ {k:'kV',l:'Tegangan',u:'kV',d:0,max:150,c:C_E}],
+hot:{1:['thm','tc'],2:['tc'],3:['bar','tc'],4:['rpm','tc'],5:['P','kV'],6:['kV','P'],7:['P']},
+fx:{h:'Panas bumi menjadi listrik',s:'η = P / Q̇',AL:'Panas reservoir',BL:'Listrik keluar',
+ eq:st=>`<i>η</i> = ${fmt(st.P,0)} MW ÷ ${fmt(st.thm,0)} MW<sub>th</sub>`,
+ A:st=>[fmt(st.thm,0),'MWth'],B:st=>[fmt(st.P,0),'MW'],
+ eff:st=>st.thm>5?[clamp(st.P/st.thm,0,1),Math.round(clamp(st.P/st.thm,0,1)*100)+'%','sisa panas dibuang di kondensor']:[0,'—','belum mengalir']},
+src:'Angka contoh PLTP 55 MW: reservoir 250–300 °C, separator 12 bar, turbin 3.000 RPM, generator 2 kutub, 50 Hz.'
+};
+
+/* ================= ENGINE ================= */
+const PLANTS=[PLTA,PLTU,PLTB,PLTN,PLTS,PLTP];
+let plant=PLANTS[0], step=0, st={}, ang=0;
+const cam={x:0,y:0,z:.62,ux:0,uy:0,uz:1};
+let routeOn=true, overview=false, xrayUser=null, time=0;
+{const c=P(plant.cam0[0],plant.cam0[1],plant.cam0[2]);cam.x=c[0];cam.y=c[1];cam.z=.62}
+
+function resetState(){
+  st={};const a=plant.steps[0];
+  for(const k in a.s)st[k]=a.s[k];
+  for(const k in a.m)st[k]=a.m[k];
+}
+
+/* ---- labels ---- */
+let LB=[],labelEls={};
+function buildLabels(){
+  labelsEl.innerHTML='';labelEls={};LB=plant.labels;
+  for(const L of LB){
+    const el=document.createElement('div');el.className='lb';
+    el.innerHTML='<div class="stem"></div><div class="dot"></div><div class="box"><span class="hd"><b class="no"></b><span class="nm"></span></span><span class="vl"></span></div>';
+    el.querySelector('.nm').textContent=L.nm;
+    el.querySelector('.no').textContent=L.step<0?4:L.step+1;
+    labelsEl.append(el);
+    labelEls[L.id]={el,vl:el.querySelector('.vl')};
+  }
+}
+function updateLabels(){
+  const hud=$('.hud'),hr={x:0,y:0,w:hud.offsetLeft+hud.offsetWidth+12,h:hud.offsetTop+hud.offsetHeight+10};
+  const tools=$('.tools'),trr={x:tools.offsetLeft-8,y:0,w:VW,h:tools.offsetTop+tools.offsetHeight+8};
+  const dockTop=$('.dock').offsetTop-6;
+  const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  const items=LB.map(L=>{
+    const o=labelEls[L.id],txt=L.v();
+    if(o.vl.textContent!==txt){o.vl.textContent=txt;o.w=0}
+    if(!o.w){const b=o.el.querySelector('.box');o.w=b.offsetWidth;o.h=b.offsetHeight}
+    const p=P(...L.at());
+    return{L,o,sx:VW/2+(p[0]-cam.x)*cam.z,sy:VH/2+(p[1]-cam.y)*cam.z,act:L.step===step&&!overview,near:L.step<0||Math.abs(L.step-step)<=1,hid:!!(L.hide&&L.hide())};
+  });
+  items.sort((a,b)=>(b.act-a.act)||(Math.abs(a.L.step-step)-Math.abs(b.L.step-step)));
+  const placed=[];
+  for(const it of items){
+    const{o,L}=it;let stem=26,r={x:it.sx-o.w/2,y:it.sy-stem-o.h,w:o.w,h:o.h};
+    if(!it.hid){for(let k=0;k<8;k++){const c=placed.find(q=>hit(r,q));if(!c)break;const ny=c.y-o.h-6;stem+=r.y-ny;r.y=ny}}
+    let op=it.hid?0:it.act?1:overview?.92:it.near?.6:0;
+    const off=r.x<4||r.x+r.w>VW-4||it.sy<0||it.sy>VH;
+    if(!it.act&&(hit(r,hr)||hit(r,trr)||r.y+r.h>dockTop||it.sy>dockTop||off||stem>120))op=0;
+    if(op>0)placed.push({x:r.x-4,y:r.y-4,w:r.w+8,h:r.h+8});
+    o.el.style.setProperty('--s',stem.toFixed(0)+'px');
+    o.el.style.transform=`translate(${it.sx.toFixed(1)}px,${it.sy.toFixed(1)}px)`;
+    o.el.style.opacity=op;
+    o.el.classList.toggle('act',it.act);
+    o.el.style.setProperty('--c',plant.steps[Math.max(0,L.step)].c);
+  }
+}
+
+/* ---- UI build ---- */
+const ptabs=$('#ptabs');
+ptabs.innerHTML=PLANTS.map(p=>`<button class="pt" data-id="${p.id}" style="--c:${p.c}">${p.code}</button>`).join('');
+[...ptabs.querySelectorAll('.pt')].forEach(b=>b.addEventListener('click',()=>setPlant(PLANTS.find(p=>p.id===b.dataset.id))));
+
+const chainEl=$('#chain'),tl=$('#tl'),routeEl=$('#route'),metsEl=$('#mets');
+let chainNodes=[],segs=[],rns=[],ras=[],metEls={};
+function buildUI(){
+  chainEl.innerHTML=plant.chain.map((c,i)=>`${i?'<span class="arrow">→</span>':''}<span class="ch" style="--c:${c[1]}"><i></i>${c[0]}</span>`).join('');
+  chainNodes=[...chainEl.querySelectorAll('.ch')];
+  tl.innerHTML=plant.steps.map((s,i)=>`<button class="seg" style="--c:${s.c}" aria-label="Tahap ${i+1}: ${s.title}"><em>${i+1}</em><span>${s.name}</span><div class="bar"><b></b></div></button>`).join('');
+  segs=[...tl.querySelectorAll('.seg')];
+  segs.forEach((b,i)=>b.addEventListener('click',()=>go(i)));
+  routeEl.innerHTML=plant.routeNames.map((n,i)=>`${i?'<span class="ra">→</span>':''}<span class="rn" style="--c:${n[1]}">${n[0]}</span>`).join('');
+  rns=[...routeEl.querySelectorAll('.rn')];ras=[...routeEl.querySelectorAll('.ra')];
+  metsEl.innerHTML=plant.mets.map(m=>`<div class="m" data-k="${m.k}" style="--c:${m.c}"><div class="l">${m.l}</div><div class="v"><span>0</span><small>${m.u}</small></div><div class="b"><i></i></div></div>`).join('');
+  metEls={};
+  for(const el of metsEl.querySelectorAll('.m'))metEls[el.dataset.k]={el,v:el.querySelector('.v span'),b:el.querySelector('.b i')};
+  $('#fxH').textContent=plant.fx.h;
+  $('#fxS').textContent=plant.fx.s;
+  $('#fxAL').textContent=plant.fx.AL;
+  $('#fxBL').textContent=plant.fx.BL;
+  $('#src').textContent=plant.src;
+  $('#brandSub').textContent=plant.sub;
+}
+
+/* ---- paint ---- */
+function paint(){
+  const s=plant.steps[step];
+  document.documentElement.style.setProperty('--c',s.c);
+  $('#chip').style.setProperty('--c',s.c);
+  $('#fact').style.setProperty('--c',s.c);
+  $('#chipT').textContent=`Tahap ${step+1} dari 7 · ${s.k}`;
+  $('#hudK').textContent=`Tahap ${step+1} dari 7 · ${s.k}`;
+  $('#hudK').style.color=s.c;
+  $('#hudT').textContent=s.title;
+  $('#pTitle').textContent=s.title;
+  $('#pBody').innerHTML=s.body;
+  $('#factT').textContent=s.fact;
+  const pt=$('#pText');pt.classList.remove('fade');void pt.offsetWidth;pt.classList.add('fade');
+  const ci=plant.chainOf[step];
+  chainNodes.forEach((n,i)=>{n.classList.toggle('on',i===ci);n.classList.toggle('done',i<ci)});
+  segs.forEach((b,i)=>{b.classList.toggle('cur',i===step);b.classList.toggle('past',i<step);b.setAttribute('aria-current',i===step?'step':'false');if(i!==step)b.querySelector('b').style.transform=i<step?'scaleX(1)':'scaleX(0)'});
+  for(const m of plant.mets)if(metEls[m.k])metEls[m.k].el.classList.toggle('hot',(plant.hot[step+1]||[]).includes(m.k));
+  $('#prevBtn').disabled=$('#pPrev').disabled=step===0;
+  $('#pNext').textContent=step===6?'Ulangi dari awal ↺':'Berikutnya →';
+  cv.setAttribute('aria-label',`Diorama ${plant.code}, tahap ${step+1}: ${s.title}`);
+  const [a,b]=plant.range[step];
+  rns.forEach((n,i)=>{n.classList.toggle('on',i>=a&&i<=b);n.classList.toggle('done',i<a)});
+  ras.forEach((r,i)=>r.classList.toggle('done',i+1<=b));
+  $('#nextT').textContent=plant.next[step]||'Siklus selesai — tekan Ulangi dari awal.';
+  updateXrayBtn();
+  $('#fxS').textContent=plant.fx.s;
+}
+function updateLive(){
+  for(const m of plant.mets){
+    const o=metEls[m.k];if(!o)continue;
+    const v=st[m.k]||0;
+    o.v.textContent=fmt(Math.abs(v)<.005?0:v,m.d);
+    o.b.style.width=(clamp(v/m.max,0,1)*100).toFixed(1)+'%';
+  }
+  const f=plant.fx;
+  $('#fxEq').innerHTML=f.eq(st);
+  const A=f.A(st),B=f.B(st),[r,et,en]=f.eff(st);
+  $('#fxA').innerHTML=`${A[0]}<small>${A[1]}</small>`;
+  $('#fxB').innerHTML=`${B[0]}<small>${B[1]}</small>`;
+  $('#effE').style.width=(clamp(r,0,1)*100).toFixed(1)+'%';
+  $('#effL').style.width=(clamp(1-r,0,1)*100).toFixed(1)+'%';
+  $('#effT').textContent=et?`Efisiensi ${et}`:'Efisiensi —';
+  $('#effN').textContent=en;
+}
+function go(i){
+  if(i>=plant.steps.length)i=0;
+  step=clamp(i,0,plant.steps.length-1);
+  overview=false;cam.ux=0;cam.uy=0;cam.uz=1;playT=0;
+  paint();
+  try{history.replaceState(null,'','#'+plant.id+'-'+(step+1))}catch(e){}
+}
+function setPlant(pl,keepStep){
+  plant=pl;resetState();buildLabels();buildUI();
+  [...ptabs.querySelectorAll('.pt')].forEach(b=>b.classList.toggle('on',b.dataset.id===pl.id));
+  step=keepStep?clamp(step,0,6):0;overview=false;xrayUser=null;cam.ux=0;cam.uy=0;cam.uz=1;
+  paint();
+  try{history.replaceState(null,'','#'+pl.id+'-'+(step+1))}catch(e){}
+}
+function updateXrayBtn(){
+  const on=xrayUser!==null?xrayUser:plant.steps[step].s.xray>.5;
+  $('#xrayBtn').setAttribute('aria-pressed',on?'true':'false');
+}
+
+/* ---- frame ---- */
+function frame(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawSky();
+  ctx.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(VW/2-cam.x*cam.z),DPR*(VH/2-cam.y*cam.z));
+  drawSlab();
+  plant.scene(st);
+  if(routeOn)drawRoutes(plant,step);
+  drawFocus(plant,step);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const v=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);
+  v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.55)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,VW,VH);
+}
+
+/* ---- play ---- */
+let playing=false,playT=0;const DUR=9;
+function setPlay(on){
+  playing=on;playT=0;
+  $('#playBtn').setAttribute('aria-pressed',on?'true':'false');
+  $('#playBtn').setAttribute('aria-label',on?'Jeda':'Putar otomatis');
+  $('#playIco').innerHTML=on?'<rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/>':'<path d="M8 5.5v13l11-6.5z"/>';
+}
+$('#playBtn').addEventListener('click',()=>{if(!playing&&step===6)go(0);setPlay(!playing)});
+$('#prevBtn').addEventListener('click',()=>go(step-1));
+$('#nextBtn').addEventListener('click',()=>go(step+1));
+$('#pPrev').addEventListener('click',()=>go(step-1));
+$('#pNext').addEventListener('click',()=>go(step+1));
+$('#xrayBtn').addEventListener('click',()=>{const cur=xrayUser!==null?xrayUser:plant.steps[step].s.xray>.5;xrayUser=!cur;updateXrayBtn()});
+$('#routeBtn').addEventListener('click',()=>{routeOn=!routeOn;$('#routeBtn').setAttribute('aria-pressed',routeOn)});
+$('#viewBtn').addEventListener('click',()=>{overview=!overview;cam.ux=0;cam.uy=0;cam.uz=1});
+addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const k=e.key;let h=true;
+  if(k==='ArrowRight'||k==='j')go(step+1);
+  else if(k==='ArrowLeft'||k==='k')go(step-1);
+  else if(k==='Home')go(0);
+  else if(k==='End')go(6);
+  else if(k===' '&&e.target===document.body)setPlay(!playing);
+  else if(k==='x'||k==='X')$('#xrayBtn').click();
+  else if(k==='o'||k==='O')$('#viewBtn').click();
+  else if(k==='r'||k==='R')$('#routeBtn').click();
+  else if(k>='1'&&k<='6')setPlant(PLANTS[+k-1]);
+  else h=false;
+  if(h&&k!==' ')e.preventDefault();
+  if(k===' '&&e.target===document.body)e.preventDefault();
+});
+
+/* ---- pan & zoom ---- */
+let drag=null;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY,ux:cam.ux,uy:cam.uy};stage.classList.add('drag');stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;cam.ux=drag.ux-(e.clientX-drag.x)/cam.z;cam.uy=drag.uy-(e.clientY-drag.y)/cam.z});
+const endDrag=()=>{drag=null;stage.classList.remove('drag')};
+stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
+stage.addEventListener('wheel',e=>{e.preventDefault();cam.uz=clamp(cam.uz*Math.exp(-e.deltaY*.0012),.55,2.6)},{passive:false});
+stage.addEventListener('dblclick',e=>{if(e.target.closest('button,.dock'))return;cam.ux=0;cam.uy=0;cam.uz=1});
+
+/* ---- camera ---- */
+function camTarget(){
+  const fit=Math.min(VW/(VW<700?760:1140),VH/720);
+  if(overview){const c=P(8.8,7.2,1.2);return[c[0],c[1]+34/(fit*.98||1),fit*.98]}
+  const S=plant.steps[step],c=P(S.cam[0],S.cam[1],S.cam[2]),cz=fit*Math.min(1.55,S.cam[3]);
+  return[c[0],c[1]+34/(cz||1),cz];
+}
+
+function resize(){
+  const r=stage.getBoundingClientRect();VW=r.width;VH=r.height;DPR=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
+  // resizing wipes the bitmap; repaint now so a paused/stalled rAF never leaves a blank stage
+  if(VW>0&&VH>0&&typeof frame==='function'){
+    if(!camSnapped){const t=camTarget();cam.x=t[0];cam.y=t[1];cam.z=t[2];camSnapped=true}
+    try{frame()}catch(e){console.error(e)}
+  }
+}
+let camSnapped=false;
+resetState();
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+/* ---- loop ---- */
+let last=performance.now();
+function tick(now){
+  const dt=clamp((now-last)/1000,0,.05);last=now;
+  time+=reduced?dt*.25:dt;
+  const S=plant.steps[step],tgt={};
+  for(const k in S.s)tgt[k]=S.s[k];
+  for(const k in S.m)tgt[k]=S.m[k];
+  if(xrayUser!==null)tgt.xray=xrayUser?1:0;
+  const ease=k=>reduced?1:1-Math.exp(-dt*k);
+  for(const k in tgt){
+    if(st[k]===undefined)st[k]=tgt[k];
+    const sp=k==='xray'?3.5:k==='rpm'?1.1:k==='gate'?1.6:2.2;
+    st[k]+=(tgt[k]-st[k])*ease(sp);
+  }
+  ang+=dt*(.5+2.2*clamp(st.spin||0,0,1))*(reduced?.2:1);
+  const [cx,cy,cz]=camTarget();
+  const ke=ease(2.4);
+  cam.x+=(cx+cam.ux-cam.x)*ke;
+  cam.y+=(cy+cam.uy-cam.y)*ke;
+  cam.z+=(cz*cam.uz-cam.z)*ke;
+  try{frame();updateLabels();updateLive()}catch(e){console.error(e)}
+  if(playing){
+    playT+=dt;
+    const b=segs[step].querySelector('b');
+    b.style.transform=`scaleX(${Math.min(1,playT/DUR)})`;
+    if(playT>=DUR){if(step===6)setPlay(false);else go(step+1)}
+  }else segs[step].querySelector('b').style.transform='scaleX(1)';
+  requestAnimationFrame(tick);
+}
+const fromHash=()=>{
+  const m=/^#([a-z]+)-([1-7])$/.exec(location.hash);
+  if(m){const p=PLANTS.find(q=>q.id===m[1]);if(p)return[p,+m[2]-1]}
+  return[PLANTS[0],0];
+};
+addEventListener('hashchange',()=>{const[p,i]=fromHash();if(p!==plant)setPlant(p);go(i)});
+{
+  const [p,i]=fromHash();
+  setPlant(p);go(i);
+  requestAnimationFrame(tick);
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLTA · 3DGS — Visualisasi Isometrik</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root {
+    --bg:#080c10; --panel:#0d1219; --panel2:#111820;
+    --ink:#dde6f0; --dim:#6a7f96; --line:#1e2a38;
+    --cyan:#3ecfff; --amber:#f8a832; --ok:#2de899; --bad:#ff6b6b;
+    --gold:#ffd060; --elec:#ffe066;
+    --mono:'JetBrains Mono', ui-monospace, monospace;
+    --sans:'Inter', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg)}
+  body{color:var(--ink);font:13px/1.5 var(--sans);overflow:hidden}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+  .app{display:grid;grid-template-columns:220px minmax(0,1fr) 310px;height:100vh;height:100dvh}
+
+  /* ── LEFT RAIL ── */
+  .rail{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+  .brand{display:flex;gap:12px;align-items:center;padding:16px;border-bottom:1px solid var(--line)}
+  .brand-dot{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#0d9fdb,#064e7a);
+    display:flex;align-items:center;justify-content:center;flex:none;
+    box-shadow:0 0 16px rgba(62,207,255,.35)}
+  .brand-dot svg{width:14px;height:14px;fill:#7fe8ff}
+  .brand-info b{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--ink)}
+  .brand-info small{display:block;color:var(--dim);font-size:10px;font-family:var(--mono);margin-top:1px}
+
+  .rail-ctrl{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .btn-ctrl{flex:1;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:11px;
+    font-weight:500;color:var(--dim);background:transparent;transition:all .18s;letter-spacing:.02em}
+  .btn-ctrl:hover{color:var(--ink);border-color:#2e3d50;background:#111c28}
+  .btn-ctrl.active{color:var(--cyan);border-color:rgba(62,207,255,.4);background:rgba(62,207,255,.07)}
+
+  .steps{list-style:none;overflow:auto;flex:1;padding:8px;display:grid;gap:2px}
+  .step-btn{width:100%;display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;
+    text-align:left;padding:8px 10px;border-radius:8px;border:1px solid transparent;
+    color:var(--dim);transition:all .15s}
+  .step-btn:hover{border-color:var(--line);color:var(--ink);background:#0f1922}
+  .step-no{font-family:var(--mono);font-size:9px;padding-top:3px;color:#3a4f65;font-weight:500}
+  .step-tx{font-size:11.5px;line-height:1.4;font-weight:500}
+  .step-btn[aria-current=step]{background:rgba(62,207,255,.07);border-color:rgba(62,207,255,.3);color:var(--ink)}
+  .step-btn[aria-current=step] .step-no{color:var(--cyan)}
+
+  .rail-foot{padding:10px 14px;border-top:1px solid var(--line);color:#2e4155;font-size:9px;
+    font-family:var(--mono);letter-spacing:.08em}
+
+  /* ── STAGE ── */
+  .stage{position:relative;background:#060a0e;overflow:hidden}
+  #svg{display:block;width:100%;height:100%}
+  .hud{position:absolute;left:16px;top:14px;display:flex;align-items:center;gap:10px;pointer-events:none}
+  .hud-step{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--cyan);letter-spacing:.12em}
+  .hud-hint{font-size:9.5px;color:#2e4155;letter-spacing:.04em}
+  .hud-badge{background:rgba(62,207,255,.1);border:1px solid rgba(62,207,255,.2);border-radius:4px;
+    padding:2px 7px;font-family:var(--mono);font-size:9px;color:var(--cyan);letter-spacing:.1em}
+  .legend{position:absolute;left:16px;bottom:14px;display:flex;gap:14px}
+  .leg-item{display:flex;align-items:center;gap:6px;font-size:9.5px;color:#3a5068;font-family:var(--mono)}
+  .leg-dot{width:8px;height:8px;border-radius:50%;flex:none}
+
+  /* ── RIGHT PANEL ── */
+  .panel{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:20px 18px;
+    display:flex;flex-direction:column;gap:14px}
+  .p-chip{align-self:flex-start;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--cyan);
+    border:1px solid rgba(62,207,255,.3);border-radius:20px;padding:3px 10px;
+    background:rgba(62,207,255,.06);font-weight:500}
+  .p-title{font-size:15px;font-weight:600;line-height:1.35;letter-spacing:-.01em;color:var(--ink)}
+  .p-body{color:#8fa8c0;font-size:12px;line-height:1.6}
+  .p-body b{color:var(--ink);font-weight:500}
+
+  .callout{border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:8px;
+    padding:10px 12px;display:grid;gap:4px;font-size:11.5px;color:#8fa8c0}
+  .callout-label{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--cyan);font-weight:500}
+  .callout.warn{border-left-color:var(--amber)}.callout.warn .callout-label{color:var(--amber)}
+  .callout.next{border-left-color:var(--ok)}.callout.next .callout-label{color:var(--ok)}
+  .callout.insight{border-left-color:#a78bfa}.callout.insight .callout-label{color:#a78bfa}
+
+  .sect{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:#2e4155;font-weight:500}
+  .changes{list-style:none;display:grid;gap:4px;font-size:11px;color:var(--dim)}
+  .changes li{display:flex;gap:8px;align-items:flex-start}
+  .ch-op{font-family:var(--mono);font-size:10px;width:14px;text-align:center;border-radius:3px;
+    line-height:17px;height:17px;flex:none;font-weight:600}
+  .ch-add .ch-op{color:var(--ok);background:rgba(45,232,153,.1)}
+  .ch-del .ch-op{color:var(--bad);background:rgba(255,107,107,.1)}
+  .ch-mod .ch-op{color:var(--amber);background:rgba(248,168,50,.1)}
+
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .metric{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#090f17}
+  .m-label{font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--dim)}
+  .m-val{font-size:16px;font-weight:600;color:var(--ink);margin-top:3px;line-height:1}
+  .m-val small{font-size:9px;font-weight:400;color:var(--dim);margin-left:2px}
+  .m-bar{height:3px;border-radius:2px;background:#151f2d;margin-top:7px;overflow:hidden}
+  .m-bar-fill{height:100%;width:0;border-radius:2px;background:var(--cyan);
+    transition:width .8s cubic-bezier(.65,0,.35,1)}
+  .metric.amber .m-bar-fill{background:var(--amber)}
+
+  @media (max-width:1080px){
+    body{overflow:auto}
+    .app{grid-template-columns:1fr;height:auto}
+    .rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+    .brand{border-bottom:0;border-right:1px solid var(--line);flex:none}
+    .steps{display:flex;gap:4px;overflow:visible;padding:6px;flex:none}
+    .step-btn{min-width:160px;width:auto}
+    .rail-foot{display:none}
+    .stage{height:60vh;min-height:340px}
+    .panel{border-left:0;border-top:1px solid var(--line)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-dot"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+      <div class="brand-info"><b>PLTA · 3DGS</b><small>bendungan → gardu induk</small></div>
+    </div>
+    <div class="rail-ctrl">
+      <button class="btn-ctrl" id="bt-play" aria-pressed="false">▶ Play</button>
+      <button class="btn-ctrl" id="bt-reset">↺ Reset</button>
+    </div>
+    <nav class="steps" id="step-list" aria-label="Langkah"></nav>
+    <div class="rail-foot">7 LANGKAH · ISO 30° · 3DGS ENHANCED</div>
+  </aside>
+
+  <main class="stage">
+    <svg id="svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Diagram isometrik PLTA 3D"></svg>
+    <div class="hud">
+      <span class="hud-step" id="hud-n">01 / 07</span>
+      <span class="hud-badge" id="hud-chapter">01 · SUMBER</span>
+      <span class="hud-hint">← → · j k · Home End</span>
+    </div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#3ecfff"></div>air / hidro</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#f8a832"></div>listrik / energi</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#2de899"></div>aktif / normal</div>
+    </div>
+  </main>
+
+  <aside class="panel" id="panel">
+    <span class="p-chip" id="p-chapter">01 · SUMBER</span>
+    <h1 class="p-title" id="p-title">Akumulasi Air di Waduk Bendungan</h1>
+    <p class="p-body" id="p-body"></p>
+    <div class="callout" id="p-callout"><div class="callout-label" id="cl-label">TIP</div><span id="cl-text"></span></div>
+    <p class="sect">PERUBAHAN</p>
+    <ul class="changes" id="p-changes"></ul>
+    <p class="sect">METRIK</p>
+    <div class="metrics" id="p-metrics"></div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   PROYEKSI ISOMETRIK
+   ============================================================ */
+const TILE = 36;
+const KX = Math.cos(Math.PI / 6) * TILE;
+const KY = 0.5 * TILE;
+const KZ = TILE;
+const VIEW = { w: 960, h: 640 };
+const TX = 460, TY = 68;
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp  = (a, b, t) => a + (b - a) * t;
+const ease  = (t) => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+const r1    = (v) => Math.round(v * 10) / 10;
+
+function P(x, y, z) {
+  return [(x - y) * KX, (x + y) * KY - z * KZ];
+}
+
+/* ============================================================
+   SHADING 3D SOLID — warna face top/right/left
+   ============================================================ */
+function brighten(hex, factor) {
+  const s = hex.replace('#','');
+  const r = parseInt(s.slice(0,2),16), g = parseInt(s.slice(2,4),16), b = parseInt(s.slice(4,6),16);
+  const nr = clamp(Math.round(r * factor), 0, 255);
+  const ng = clamp(Math.round(g * factor), 0, 255);
+  const nb = clamp(Math.round(b * factor), 0, 255);
+  return '#' + [nr,ng,nb].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+
+function hexToRgb(h) {
+  const s = h.replace('#','');
+  return [parseInt(s.slice(0,2),16), parseInt(s.slice(2,4),16), parseInt(s.slice(4,6),16)];
+}
+function lerpColor(a, b, t) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return '#' + A.map((v,i) => clamp(Math.round(lerp(v,B[i],t)),0,255).toString(16).padStart(2,'0')).join('');
+}
+
+/* Face shading multipliers for isometric 30° light from top-left */
+const FACE_TOP   = 1.00;  // brightest
+const FACE_RIGHT = 0.62;  // mid-dark (right face, away from light)
+const FACE_LEFT  = 0.78;  // medium (left face, partial light)
+
+/* ============================================================
+   GEOMETRI HELPER
+   ============================================================ */
+function cornersBox(x, y, z, w, d, h) {
+  return [
+    P(x,     y,     z),   // 0 BL-bottom
+    P(x+w,   y,     z),   // 1 BR-bottom
+    P(x+w,   y+d,   z),   // 2 FR-bottom
+    P(x,     y+d,   z),   // 3 FL-bottom
+    P(x,     y,     z+h), // 4 BL-top
+    P(x+w,   y,     z+h), // 5 BR-top
+    P(x+w,   y+d,   z+h), // 6 FR-top
+    P(x,     y+d,   z+h), // 7 FL-top
+  ];
+}
+
+function poly(pts, fill, stroke='none', sw=0, op=1, rx=0) {
+  const pts_str = pts.map(p => r1(p[0])+','+r1(p[1])).join(' ');
+  return `<polygon points="${pts_str}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${op}"/>`;
+}
+
+function polyD(pts, fill, stroke, sw, op) {
+  const d = pts.map((p,i)=>(i?'L':'M')+r1(p[0])+' '+r1(p[1])).join('') + 'Z';
+  return `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${op}"/>`;
+}
+
+function order(x, y, z) {
+  return (x + y) * 1000 + z;
+}
+
+/* ============================================================
+   SPLAT FIELD (deterministik)
+   ============================================================ */
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const splatCache = new Map();
+function splatField(id, n=60) {
+  if (!splatCache.has(id)) {
+    const rnd = mulberry(hashStr(id));
+    const pts = [];
+    for (let i = 0; i < n; i++) pts.push([rnd(),rnd(),rnd(),rnd(),rnd(),rnd()]);
+    splatCache.set(id, pts);
+  }
+  return splatCache.get(id);
+}
+
+/* ============================================================
+   DATA NODE
+   ============================================================ */
+const BASE = {
+  terrain: {
+    kind:'box', layer:0, x:0.3, y:0.3, z:0, w:14.5, d:13.5, h:0.4,
+    fill:'#1a2d1e', glowColor:'#3a7d50',
+    label:'Lembah Sungai', tags:[{t:'layer 0',k:'muted'}],
+    op:1, energy:0.2, density:1.0,
+    river:[[0.8,4.0,0.42],[3.0,4.8,0.42],[5.4,4.6,0.42],[8.1,6.0,0.42],[10.3,7.1,0.42],[11.6,8.5,0.42]],
+  },
+  mountain_l: {
+    kind:'prism', layer:0, x:0.3, y:7.5, z:0.4, w:3.5, d:5, h:3.2,
+    fill:'#1c2f1f', glowColor:'#2d4a35',
+    op:1, energy:0.1, density:0.3, label:null,
+  },
+  mountain_r: {
+    kind:'prism', layer:0, x:11.5, y:9.5, z:0.4, w:4, d:4, h:2.5,
+    fill:'#1c2f1f', glowColor:'#2d4a35',
+    op:1, energy:0.1, density:0.3, label:null,
+  },
+  reservoir: {
+    kind:'box', x:1.0, y:0.8, z:0.38, w:4.8, d:8.6, h:1.0,
+    fill:'#145d7a', glowColor:'#5fd8ea',
+    label:'Waduk', tags:[{t:'85%',k:'ok'}],
+    op:1, energy:0.35, density:0.9,
+  },
+  dam_wall: {
+    kind:'dam', x:5.8, y:0.6, z:0.38, w:1.2, d:9.5, h:3.5,
+    fill:'#7a8fa2', glowColor:'#b0c8dc',
+    label:'Bendungan', tags:[{t:'intake tutup',k:'warn'}],
+    op:1, energy:0.2, density:0.75,
+  },
+  penstock: {
+    kind:'pipe', r:0.36, x:6.3, y:4.2, z:3.1,
+    path:[[6.3,4.2,3.1],[7.5,4.9,2.3],[8.6,5.5,1.5],[9.6,6.0,1.0]],
+    fill:'#8aaabf', glowColor:'#c8dff0',
+    label:'Pipa Pesat', tags:[{t:'0 bar',k:'muted'}],
+    op:0.1, energy:0, density:0.2,
+  },
+  turbine: {
+    kind:'turbine', x:8.9, y:5.1, z:0.38, w:2.9, d:2.7, h:2.1,
+    fill:'#2e3c4d', glowColor:'#5fd8ea',
+    label:'Rumah Turbin', tags:[{t:'0 RPM',k:'muted'}],
+    op:0.12, energy:0, density:0.2,
+  },
+  generator: {
+    kind:'cylinder', x:9.9, y:6.1, z:2.5, w:1.5, d:1.5, h:2.2,
+    fill:'#4a5e76', glowColor:'#9fd6ff',
+    label:'Generator', tags:[{t:'0 MW',k:'muted'}],
+    op:0.1, energy:0, density:0.2,
+  },
+  transformer: {
+    kind:'transformer', x:11.0, y:8.1, z:0.38, w:2.1, d:1.9, h:2.3,
+    fill:'#5a4220', glowColor:'#f0a040',
+    label:'Trafo Step-Up', tags:[{t:'off',k:'muted'}],
+    op:0.08, energy:0, density:0.15,
+  },
+  grid: {
+    kind:'tower', x:13.0, y:12.0, z:0.38, w:1.7, d:1.4, h:5.0,
+    fill:'#2e3a4c', glowColor:'#88aaff',
+    label:'Gardu Induk', tags:[{t:'SUTET',k:'muted'}],
+    op:0.08, energy:0, density:0.15,
+  },
+};
+
+/* ============================================================
+   STEPS DATA
+   ============================================================ */
+const STEPS = [
+  {
+    chapter:'01 · SUMBER', title:'Akumulasi Air di Waduk Bendungan',
+    body:'Waduk menampung air sungai pada elevasi tinggi. Energi potensial <b>E = m·g·h</b> tersimpan pada setiap meter kubik air. Pintu intake tertutup, turbin dan generator diam.',
+    callout:{kind:'tip',label:'TIP',text:'Head efektif = muka air waduk − tailrace. Untuk daya lebih besar, naikkan head, bukan hanya volume.'},
+    changes:[
+      {op:'+',text:'terrain — lembah & alur sungai aktif'},
+      {op:'+',text:'reservoir — muka air 85%'},
+      {op:'+',text:'dam_wall — beton + intake tertutup'},
+      {op:'~',text:'penstock, turbin, generator — siaga'},
+      {op:'−',text:'aliran & energi listrik: 0'},
+    ],
+    metrics:{head:120,flow:0,rpm:0,power:0},
+    nodes:{
+      reservoir:{h:1.0,op:1,energy:0.35,tags:[{t:'85%',k:'ok'}]},
+      dam_wall:{op:1,energy:0.2,tags:[{t:'intake tutup',k:'warn'}]},
+      penstock:{op:0.08,density:0.15,tags:[{t:'0 bar',k:'muted'}]},
+      turbine:{op:0.1,density:0.15,tags:[{t:'0 RPM',k:'muted'}]},
+      generator:{op:0.08,density:0.12,tags:[{t:'0 MW',k:'muted'}]},
+      transformer:{op:0.06,density:0.1,tags:[{t:'off',k:'muted'}]},
+      grid:{op:0.06,density:0.1,tags:[{t:'SUTET',k:'muted'}]},
+    },
+    particles:[],
+  },
+  {
+    chapter:'02 · INTAKE', title:'Pembukaan Pintu Intake',
+    body:'Pintu intake dibuka 60%. Head efektif 120 m mengalirkan air dengan debit 45 m³/s. Poros turbin belum berputar (0 RPM) dan daya output 0 MW.',
+    callout:{kind:'insight',label:'INSIGHT',text:'Energi potensial gravitasi mulai dikonversi menjadi energi kinetik awal saat katup utama terbuka.'},
+    changes:[
+      {op:'+',text:'pintu intake dibuka 60%'},
+      {op:'~',text:'head air efektif 120 m'},
+      {op:'~',text:'aliran masuk terdeteksi'},
+    ],
+    metrics:{head:120,flow:45,rpm:0,power:0},
+    nodes:{
+      reservoir:{h:0.98,op:1,energy:0.4,fill:'#1a6e8e',tags:[{t:'82%',k:'ok'}]},
+      dam_wall:{op:1,energy:0.4,tags:[{t:'gate terbuka 60%',k:'warn'}]},
+      penstock:{op:0.3,density:0.22,tags:[{t:'0 bar',k:'muted'}]},
+      turbine:{op:0.18,density:0.18},
+      generator:{op:0.1,density:0.14},
+      transformer:{op:0.08,density:0.1},
+      grid:{op:0.08,density:0.1},
+    },
+    particles:[{kind:'water',from:'reservoir',to:'dam_wall',rate:8,color:'#38bdf8'}],
+  },
+  {
+    chapter:'03 · KONDUKSI', title:'Aliran Bertekanan di Pipa Pesat (Penstock)',
+    body:'Penstock terisi penuh: debit 85 m³/s, kecepatan 14 m/s, tekanan hidrostatis 11.8 bar. Poros turbin mulai berputar 40 RPM; generator belum sinkron, daya output tetap 0 MW.',
+    callout:{kind:'tip',label:'TIP',text:'Pipa penstock dibuat menyempit di ujung bawah untuk memaksimalkan kecepatan semprotan air ke sudu turbin Francis.'},
+    changes:[
+      {op:'+',text:'pipa penstock terisi penuh'},
+      {op:'~',text:'kecepatan aliran 14 m/s'},
+      {op:'~',text:'tekanan hidrostatis naik ke 11.8 bar'},
+    ],
+    metrics:{head:120,flow:85,rpm:40,power:0},
+    nodes:{
+      reservoir:{h:0.98,op:1,energy:0.45,fill:'#1a6e8e',tags:[{t:'82%',k:'ok'}]},
+      dam_wall:{op:1,energy:0.5,tags:[{t:'gate terbuka 60%',k:'warn'}]},
+      penstock:{op:0.95,energy:0.75,density:0.65,fill:'#8aaabf',tags:[{t:'11.8 bar',k:'ok'}]},
+      turbine:{op:0.4,energy:0.15,density:0.3,tags:[{t:'40 RPM',k:'warn'}]},
+      generator:{op:0.15,energy:0.05,density:0.18},
+      transformer:{op:0.1,density:0.12},
+      grid:{op:0.1,density:0.12},
+    },
+    particles:[
+      {kind:'water',from:'reservoir',to:'dam_wall',rate:10,color:'#38bdf8'},
+      {kind:'water',from:'dam_wall',to:'penstock',rate:14,color:'#0ea5e9'},
+    ],
+  },
+  {
+    chapter:'04 · KONVERSI', title:'Rotasi Turbin Hidrolik',
+    body:'Air bertekanan 11.8 bar menabrak sudu runner Francis. Pada head 118 m dan debit 110 m³/s, poros turbin berputar 300 RPM menghasilkan daya mekanik 5 MW. Air buang mengalir ke tailrace.',
+    callout:{kind:'insight',label:'INSIGHT',text:'Tumbukan air bertekanan memutar sudu turbin Francis, mengubah energi kinetik fluida menjadi energi mekanik poros.'},
+    changes:[
+      {op:'+',text:'runner turbin berputar 300 RPM'},
+      {op:'~',text:'debit stabil 110 m³/s'},
+      {op:'+',text:'air keluar ke tailrace'},
+    ],
+    metrics:{head:118,flow:110,rpm:300,power:5},
+    nodes:{
+      reservoir:{h:0.98,op:1,energy:0.5,fill:'#1f7fa0'},
+      dam_wall:{op:1,energy:0.4,tags:[{t:'gate 100%',k:'ok'}]},
+      penstock:{op:1,energy:0.8,density:0.7,fill:'#95bbd0',tags:[{t:'11.8 bar',k:'ok'}]},
+      turbine:{op:1,energy:0.9,density:1,fill:'#3a4f62',tags:[{t:'300 RPM',k:'green'}]},
+      generator:{op:0.6,energy:0.3,density:0.4,tags:[{t:'0 MW',k:'muted'}]},
+      transformer:{op:0.15,density:0.14},
+      grid:{op:0.15,density:0.14},
+    },
+    particles:[
+      {kind:'water',from:'dam_wall',to:'penstock',rate:14,color:'#0ea5e9'},
+      {kind:'water',from:'penstock',to:'turbine',rate:16,color:'#7fe3ff'},
+      {kind:'vortex',node:'turbine',rate:14,color:'#38bdf8'},
+      {kind:'water',from:'turbine',to:'terrain',rate:12,color:'#7dd3fc'},
+    ],
+  },
+  {
+    chapter:'05 · PEMBANGKITAN', title:'Induksi Elektromagnetik di Generator',
+    body:'Eksitasi rotor aktif. Poros 300 RPM memutar medan magnet di dalam stator dan menginduksi tegangan terminal <b>13.8 kV AC</b> pada frekuensi sinkron 50 Hz. Daya keluaran 85 MW.',
+    callout:{kind:'tip',label:'TIP',text:'Poros vertikal menghubungkan turbin langsung ke rotor magnet generator untuk menghasilkan arus bolak-balik (AC) 3 fasa.'},
+    changes:[
+      {op:'+',text:'eksitasi rotor aktif'},
+      {op:'~',text:'frekuensi sinkron 50 Hz'},
+      {op:'+',text:'tegangan terminal 13.8 kV'},
+    ],
+    metrics:{head:118,flow:110,rpm:300,power:85},
+    nodes:{
+      reservoir:{h:0.98,op:1,energy:0.55,fill:'#1f7fa0'},
+      dam_wall:{op:1,energy:0.4},
+      penstock:{op:1,energy:0.8,density:0.7,fill:'#95bbd0'},
+      turbine:{op:1,energy:1,density:0.9,fill:'#3a5165',tags:[{t:'300 RPM',k:'green'}]},
+      generator:{op:1,energy:0.95,density:1,fill:'#4e657e',tags:[{t:'13.8 kV AC',k:'warn'}]},
+      transformer:{op:0.4,energy:0.35,density:0.3,tags:[{t:'13.8 kV',k:'warn'}]},
+      grid:{op:0.2,density:0.18},
+    },
+    particles:[
+      {kind:'water',from:'dam_wall',to:'penstock',rate:14,color:'#0ea5e9'},
+      {kind:'water',from:'penstock',to:'turbine',rate:16,color:'#7fe3ff'},
+      {kind:'vortex',node:'turbine',rate:14,color:'#38bdf8'},
+      {kind:'water',from:'turbine',to:'terrain',rate:12,color:'#7dd3fc'},
+      {kind:'vortex',node:'generator',rate:14,color:'#f59e0b'},
+    ],
+  },
+  {
+    chapter:'06 · TRANSFORMASI', title:'Penaikan Tegangan di Trafo Step-Up',
+    body:'Trafo step-up berbeban. Tegangan <b>13.8 kV</b> dinaikkan menjadi <b>150 kV</b> sehingga arus turun dan rugi I²R pada jalur panjang ditekan. Daya 98 MW mengalir ke sisi primer.',
+    callout:{kind:'insight',label:'INSIGHT',text:'Tegangan dinaikkan dari 13.8 kV menjadi 150 kV agar arus mengecil sehingga energi tidak hilang menjadi panas di kabel jarak jauh.'},
+    changes:[
+      {op:'+',text:'trafo step-up berbeban'},
+      {op:'~',text:'tegangan naik ke 150 kV'},
+      {op:'~',text:'rugi transmisi ditekan'},
+    ],
+    metrics:{head:117,flow:112,rpm:300,power:98},
+    nodes:{
+      reservoir:{h:0.98,op:1,energy:0.55,fill:'#1f7fa0'},
+      dam_wall:{op:1,energy:0.4},
+      penstock:{op:1,energy:0.8,density:0.7,fill:'#95bbd0'},
+      turbine:{op:1,energy:1,density:0.9,fill:'#3a5165'},
+      generator:{op:1,energy:1,density:0.9,fill:'#4e657e',tags:[{t:'50 Hz',k:'ok'}]},
+      transformer:{op:1,energy:0.95,density:0.85,fill:'#6b4f1e',tags:[{t:'13.8→150 kV',k:'warn'}]},
+      grid:{op:0.35,energy:0.3,density:0.25,tags:[{t:'siap',k:'warn'}]},
+    },
+    particles:[
+      {kind:'water',from:'dam_wall',to:'penstock',rate:14,color:'#0ea5e9'},
+      {kind:'water',from:'penstock',to:'turbine',rate:16,color:'#7fe3ff'},
+      {kind:'vortex',node:'turbine',rate:14,color:'#38bdf8'},
+      {kind:'water',from:'turbine',to:'terrain',rate:12,color:'#7dd3fc'},
+      {kind:'vortex',node:'generator',rate:14,color:'#f59e0b'},
+      {kind:'spark',from:'generator',to:'transformer',rate:12,color:'#fbbf24'},
+    ],
+  },
+  {
+    chapter:'07 · PENYALURAN', title:'Penyaluran ke Jaringan Transmisi SUTET',
+    body:'Gardu induk sinkron dengan jaringan. Daya <b>100 MW</b> tersalur lewat SUTET 150 kV dengan efisiensi sistem 91%. Debit 112 m³/s pada head 117 m terus membuang air ke tailrace.',
+    callout:{kind:'next',label:'NEXT',text:'Listrik 150 kV siap disalurkan ke gardu induk regional untuk diturunkan kembali ke konsumen industri dan rumah tangga.'},
+    changes:[
+      {op:'+',text:'sinkronisasi gardu induk berhasil'},
+      {op:'~',text:'daya tersalur 100 MW'},
+      {op:'~',text:'efisiensi sistem 91%'},
+    ],
+    metrics:{head:117,flow:112,rpm:300,power:100},
+    nodes:{
+      reservoir:{h:0.98,op:1,energy:0.55,fill:'#1f7fa0'},
+      dam_wall:{op:1,energy:0.4},
+      penstock:{op:1,energy:0.8,density:0.7,fill:'#95bbd0'},
+      turbine:{op:1,energy:1,density:0.9,fill:'#3a5165'},
+      generator:{op:1,energy:1,density:0.9,fill:'#4e657e',tags:[{t:'50 Hz',k:'ok'}]},
+      transformer:{op:1,energy:1,density:0.9,fill:'#6b4f1e'},
+      grid:{op:1,energy:1,density:0.85,fill:'#3a4f6a',tags:[{t:'100 MW · online',k:'green'}]},
+    },
+    particles:[
+      {kind:'water',from:'dam_wall',to:'penstock',rate:14,color:'#0ea5e9'},
+      {kind:'water',from:'penstock',to:'turbine',rate:16,color:'#7fe3ff'},
+      {kind:'vortex',node:'turbine',rate:14,color:'#38bdf8'},
+      {kind:'water',from:'turbine',to:'terrain',rate:12,color:'#7dd3fc'},
+      {kind:'vortex',node:'generator',rate:14,color:'#f59e0b'},
+      {kind:'spark',from:'generator',to:'transformer',rate:12,color:'#fbbf24'},
+      {kind:'spark',from:'transformer',to:'grid',rate:15,color:'#f59e0b'},
+      {kind:'spark',from:'grid',to:[15.0,14.5,5.5],rate:5,color:'#fcd34d'},
+    ],
+  },
+];
+
+/* ============================================================
+   SCENE BUILD + TWEEN
+   ============================================================ */
+const NUM_KEYS = ['x','y','z','w','d','h','r','op','energy','density'];
+const MET_KEYS = ['head','flow','rpm','power'];
+
+function buildScene(si) {
+  const i = clamp(Math.round(si), 0, STEPS.length - 1);
+  const nodes = Object.keys(BASE).map(id => {
+    let tags = BASE[id].tags;
+    for (let k = 0; k <= i; k++) {
+      const ov = STEPS[k].nodes[id];
+      if (ov && ov.tags) tags = ov.tags;
+    }
+    return { ...BASE[id], ...(STEPS[i].nodes[id]||{}), id, tags };
+  });
+  return { step:i, nodes, particles:STEPS[i].particles||[], metrics:{...STEPS[i].metrics} };
+}
+
+function tween(a, b, t) {
+  const k = clamp(t, 0, 1);
+  const nodes = b.nodes.map(nb => {
+    const na = a.nodes.find(n => n.id === nb.id) || nb;
+    const out = { id:nb.id, kind:nb.kind, layer:nb.layer??1 };
+    for (const key of NUM_KEYS) out[key] = lerp(na[key]??0, nb[key]??0, k);
+    out.fill = lerpColor(na.fill||nb.fill, nb.fill||na.fill, k);
+    out.glowColor = nb.glowColor;
+    out.path = nb.path;
+    out.river = nb.river;
+    out.label = k > 0.55 ? nb.label : na.label;
+    out.tags  = k > 0.55 ? nb.tags  : na.tags;
+    return out;
+  });
+  const metrics = {};
+  for (const key of MET_KEYS) metrics[key] = lerp(a.metrics[key]??0, b.metrics[key]??0, k);
+  return { step:b.step, nodes, particles: k>0.45 ? b.particles : a.particles, metrics };
+}
+
+const app = { step:0, prev:null, next:null, t0:0, prog:1, scene:null };
+app.scene = buildScene(0);
+app.prev = app.scene;
+app.next = app.scene;
+
+function setStep(i, now=0) {
+  const idx = clamp(Math.round(i), 0, STEPS.length - 1);
+  const from = app.scene || buildScene(app.step);
+  const to = buildScene(idx);
+  app.prev = from; app.next = to;
+  app.step = idx; app.t0 = now;
+  app.prog = 0;
+  app.scene = tween(from, to, 0);
+  return app.scene;
+}
+
+/* ============================================================
+   RENDERER — SOLID 3D + SHADING PROPER
+   ============================================================ */
+function nodeExtent(n) {
+  if (n.path) {
+    let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+    for (const [x,y,z] of n.path) {
+      x0=Math.min(x0,x);y0=Math.min(y0,y);z0=Math.min(z0,z);
+      x1=Math.max(x1,x);y1=Math.max(y1,y);z1=Math.max(z1,z);
+    }
+    const r = n.r||0;
+    return {x0:x0-r,y0:y0-r,z0:z0-r,x1:x1+r,y1:y1+r,z1:z1+r,
+      cx:(x0+x1)/2,cy:(y0+y1)/2,cz:(z0+z1)/2,
+      w:x1-x0+2*r,d:y1-y0+2*r,h:z1-z0+2*r};
+  }
+  return {x0:n.x,y0:n.y,z0:n.z,x1:n.x+n.w,y1:n.y+n.d,z1:n.z+n.h,
+    cx:n.x+n.w/2,cy:n.y+n.d/2,cz:n.z+n.h/2,w:n.w,d:n.d,h:n.h};
+}
+
+/* ── SVG DEFS ── */
+function buildDefs(scene, time) {
+  const nodes = scene.nodes;
+  let s = `
+  <radialGradient id="bggrad" cx="50%" cy="30%" r="80%">
+    <stop offset="0%" stop-color="#0a1520"/>
+    <stop offset="100%" stop-color="#060a0d"/>
+  </radialGradient>
+  <pattern id="grid-dots" width="28" height="28" patternUnits="userSpaceOnUse">
+    <circle cx="1" cy="1" r="0.9" fill="#161e28"/>
+  </pattern>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="6" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="glow-sm" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="3.5" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="5"/>
+  </filter>
+  <filter id="softer" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="9"/>
+  </filter>
+  `;
+  /* splat radial gradients */
+  const colors = new Set();
+  for (const n of nodes) { colors.add(n.fill); colors.add(n.glowColor); }
+  for (const c of colors) {
+    if (!c) continue;
+    s += `<radialGradient id="sg-${c.slice(1)}" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="${c}" stop-opacity=".9"/>
+      <stop offset="45%" stop-color="${c}" stop-opacity=".4"/>
+      <stop offset="100%" stop-color="${c}" stop-opacity="0"/>
+    </radialGradient>`;
+  }
+  /* water animated gradient */
+  s += `<linearGradient id="water-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#38bdf8" stop-opacity=".7"/>
+    <stop offset="100%" stop-color="#0ea5e9" stop-opacity=".9"/>
+  </linearGradient>`;
+  /* elec gradient */
+  s += `<linearGradient id="elec-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#fbbf24" stop-opacity=".8"/>
+    <stop offset="100%" stop-color="#f59e0b" stop-opacity=".9"/>
+  </linearGradient>`;
+  return s;
+}
+
+/* ── BACKGROUND ── */
+function bgMarkup() {
+  /* Sky gradient + terrain */
+  const skyPts = [
+    [0,0],[VIEW.w,0],[VIEW.w,VIEW.h],[0,VIEW.h]
+  ].map(p=>p.join(',')).join(' ');
+
+  return `<rect width="${VIEW.w}" height="${VIEW.h}" fill="url(#bggrad)"/>
+<rect width="${VIEW.w}" height="${VIEW.h}" fill="url(#grid-dots)" opacity=".45"/>`;
+}
+
+/* ── TERRAIN PLATFORM ── */
+function terrainMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const {x,y,z,w,d,h} = n;
+  const p = cornersBox(x,y,z,w,d,h);
+  const f = n.fill;
+  const fT = brighten(f, FACE_TOP+0.05);
+  const fR = brighten(f, FACE_RIGHT);
+  const fL = brighten(f, FACE_LEFT);
+  const op = clamp(n.op, 0, 1);
+  const g = [];
+
+  /* shadow under terrain */
+  g.push(`<ellipse cx="${r1(TX)}" cy="${r1(TY + (x+y)*KY + 10)}" rx="420" ry="45"
+    fill="#000" opacity=".45" filter="url(#softer)"/>`);
+
+  /* terrain faces */
+  g.push(poly([p[0],p[1],p[5],p[4]], fR, '#000', 0, 0.95*op));
+  g.push(poly([p[0],p[3],p[7],p[4]], fL, '#000', 0, 0.95*op));
+  g.push(poly([p[4],p[5],p[6],p[7]], fT, 'none', 0, op));
+
+  /* grass texture splats */
+  if (n.density > 0.5) {
+    const sf = splatField('terrain_grass', 80);
+    const e = nodeExtent(n);
+    for (let i = 0; i < 50; i++) {
+      const s = sf[i%sf.length];
+      const gx = e.x0 + s[0]*e.w;
+      const gy = e.y0 + s[1]*e.d;
+      const gz = e.z1 + 0.01;
+      const [sx,sy] = P(gx,gy,gz);
+      const rx = (4+6*s[2])*1.6, ry = rx*0.55;
+      g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(rx)}" ry="${r1(ry)}"
+        fill="url(#sg-${(n.glowColor||'#4f7d5f').slice(1)})" opacity="${r1(0.08+0.12*s[3]*op)}"/>`);
+    }
+  }
+
+  /* river path */
+  if (n.river && op > 0.3) {
+    const rpts = n.river.map(p => P(p[0],p[1],p[2]));
+    const ripple = 0.6 + 0.4*Math.sin(time*0.001);
+    g.push(`<polyline points="${rpts.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}"
+      fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="${r1(0.1*ripple*op)}"/>`);
+    g.push(`<polyline points="${rpts.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}"
+      fill="none" stroke="#7fe3ff" stroke-width="2" stroke-linecap="round" opacity="${r1(0.18*ripple*op)}"/>`);
+  }
+
+  /* edge lines */
+  g.push(`<polygon points="${[p[0],p[1],p[2],p[3]].map(q=>r1(q[0])+','+r1(q[1])).join(' ')}"
+    fill="none" stroke="${fT}" stroke-width=".6" opacity="${r1(0.25*op)}"/>`);
+
+  return g.join('');
+}
+
+/* ── BOX (generic solid) ── */
+function boxMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const {x,y,z,w,d,h,fill} = n;
+  const p = cornersBox(x,y,z,w,d,h);
+  const op = clamp(n.op,0,1);
+  const energy = clamp(n.energy||0,0,1);
+  const g = [];
+
+  const fBase = fill||'#444';
+  const fT = brighten(fBase, FACE_TOP + energy*0.25);
+  const fR = brighten(fBase, FACE_RIGHT + energy*0.1);
+  const fL = brighten(fBase, FACE_LEFT + energy*0.15);
+  const edgeC = brighten(fBase, 1.4 + energy*0.5);
+
+  /* ambient occlusion shadow on ground */
+  const [bx0,by0] = P(x,y,z);
+  const [bx1,by1] = P(x+w,y+d,z);
+  const aoW = Math.abs(bx1-bx0)*1.1, aoH = Math.abs(by1-by0)*0.6;
+  const aoCX = (bx0+bx1)/2, aoCY = (by0+by1)/2 + 8;
+  g.push(`<ellipse cx="${r1(aoCX)}" cy="${r1(aoCY)}" rx="${r1(aoW)}" ry="${r1(aoH)}"
+    fill="#000" opacity="${r1((0.12+0.08*op)*op)}" filter="url(#soft)"/>`);
+
+  /* glow halo for active nodes */
+  if (energy > 0.4) {
+    const gc = n.glowColor || '#38bdf8';
+    const gcA = r1(clamp(energy*0.35, 0, 0.5));
+    g.push(`<ellipse cx="${r1(aoCX)}" cy="${r1(aoCY-aoH*0.3)}" rx="${r1(aoW*0.9)}" ry="${r1(aoH*1.6)}"
+      fill="url(#sg-${gc.slice(1)})" opacity="${gcA}" filter="url(#soft)"/>`);
+  }
+
+  /* Solid faces */
+  g.push(poly([p[0],p[1],p[5],p[4]], fR, '#000', 0, op));  // right face
+  g.push(poly([p[0],p[3],p[7],p[4]], fL, '#000', 0, op));  // left face
+  g.push(poly([p[4],p[5],p[6],p[7]], fT, 'none', 0, op));  // top face
+
+  /* Glossy highlight on top */
+  if (op > 0.3) {
+    const hpx = lerp(p[4][0], p[5][0], 0.2);
+    const hpy = lerp(p[4][1], p[7][1], 0.15);
+    const hw = (p[5][0]-p[4][0])*0.4, hh = (p[7][1]-p[4][1])*0.3;
+    g.push(`<ellipse cx="${r1(hpx)}" cy="${r1(hpy)}" rx="${r1(Math.abs(hw))}" ry="${r1(Math.abs(hh))}"
+      fill="#fff" opacity="${r1(0.04+energy*0.06)}"/>`);
+  }
+
+  /* Splat point cloud over faces */
+  if (n.density > 0.1 && op > 0.1) {
+    const sf = splatField(n.id);
+    const e = nodeExtent(n);
+    const count = Math.round((n.kind==='box'?42:36)*n.density);
+    for (let i = 0; i < count; i++) {
+      const s = sf[i%sf.length];
+      const sx3d = e.x0 + s[0]*e.w;
+      const sy3d = e.y0 + s[1]*e.d;
+      const sz3d = e.z0 + e.h*clamp(0.85 + (s[2]-0.5)*0.4, 0, 1);
+      const [sx,sy] = P(sx3d,sy3d,sz3d);
+      const rx = clamp((0.14+0.2*s[3])*TILE*(0.5+0.03*(e.w+e.d)), 4, 32);
+      const ry = clamp(rx*(0.4+0.3*s[4]), 2, 16);
+      const shim = 0.88+0.12*Math.sin(time*0.0018+i*1.9);
+      const sop = (0.22+0.38*s[5])*n.density*(0.4+0.6*energy)*op*shim;
+      const gc = n.glowColor||fBase;
+      g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(rx)}" ry="${r1(ry)}"
+        fill="url(#sg-${gc.slice(1)})" opacity="${r1(clamp(sop,0,0.65))}"/>`);
+    }
+  }
+
+  /* Edge wireframe (subtle) */
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const dStr = edges.map(([a,b])=>`M${r1(p[a][0])} ${r1(p[a][1])}L${r1(p[b][0])} ${r1(p[b][1])}`).join('');
+  g.push(`<path d="${dStr}" fill="none" stroke="${edgeC}"
+    stroke-width="${r1(0.5+energy*0.5)}" opacity="${r1(clamp(0.1+energy*0.4, 0, 0.7)*op)}"/>`);
+
+  /* Active pulse ring */
+  if (energy > 0.7 && op > 0.5) {
+    const [tcx,tcy] = P(x+w/2, y+d/2, z+h+0.1);
+    const puls = 0.5+0.5*Math.sin(time*0.004);
+    const gc = n.glowColor||'#38bdf8';
+    g.push(`<ellipse cx="${r1(tcx)}" cy="${r1(tcy)}" rx="${r1(10+puls*8)}" ry="${r1(5+puls*4)}"
+      fill="none" stroke="${gc}" stroke-width="1.5"
+      opacity="${r1(0.5*puls*energy)}" filter="url(#glow-sm)"/>`);
+  }
+
+  return g.join('');
+}
+
+/* ── DAM ── */
+function damMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const {x,y,z,w,d,h,fill} = n;
+  const op = clamp(n.op,0,1);
+  const energy = clamp(n.energy||0,0,1);
+  const g = [];
+
+  const fBase = fill||'#7a8fa2';
+  const fT = brighten(fBase, FACE_TOP+0.1);
+  const fR = brighten(fBase, FACE_RIGHT);
+  const fL = brighten(fBase, FACE_LEFT+0.1);
+  const edgeC = brighten(fBase, 1.6);
+
+  /* shadow */
+  const [bx0,by0] = P(x,y,z);
+  const [bx1,by1] = P(x+w,y+d,z);
+  g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2+6)}" rx="${r1(Math.abs(bx1-bx0)*0.8)}" ry="${r1(Math.abs(by1-by0)*0.5)}"
+    fill="#000" opacity="${r1(0.15*op)}" filter="url(#soft)"/>`);
+
+  /* Trapezoidal dam shape (wider at base) */
+  const taper = 0.3;
+  const pBL = P(x, y, z);
+  const pBR = P(x+w, y, z);
+  const pBFR = P(x+w, y+d, z);
+  const pBFL = P(x, y+d, z);
+  const pTL = P(x+taper, y+taper, z+h);
+  const pTR = P(x+w-taper, y+taper, z+h);
+  const pTFR = P(x+w-taper, y+d-taper, z+h);
+  const pTFL = P(x+taper, y+d-taper, z+h);
+
+  /* right face */
+  g.push(poly([pBR,pBFR,pTFR,pTR], fR, '#000', 0, op));
+  /* left face */
+  g.push(poly([pBL,pBFL,pTFL,pTL], fL, '#000', 0, op));
+  /* top face */
+  g.push(poly([pTL,pTR,pTFR,pTFL], fT, 'none', 0, op));
+
+  /* Buttress details */
+  const nButt = 3;
+  for (let i = 0; i < nButt; i++) {
+    const by = y + (i+1)*d/(nButt+1) - 0.15;
+    const bpB0 = P(x, by, z);
+    const bpB1 = P(x+w, by, z);
+    const bpT0 = P(x+taper, by+taper, z+h);
+    const bpT1 = P(x+w-taper, by+taper, z+h);
+    g.push(`<line x1="${r1(bpB0[0])}" y1="${r1(bpB0[1])}" x2="${r1(bpT0[0])}" y2="${r1(bpT0[1])}"
+      stroke="${edgeC}" stroke-width=".8" opacity="${r1(0.2*op)}"/>`);
+    g.push(`<line x1="${r1(bpB1[0])}" y1="${r1(bpB1[1])}" x2="${r1(bpT1[0])}" y2="${r1(bpT1[1])}"
+      stroke="${edgeC}" stroke-width=".8" opacity="${r1(0.2*op)}"/>`);
+  }
+
+  /* Spillway detail on top */
+  if (op > 0.5) {
+    const sw1 = P(x+w*0.3, y+d*0.4, z+h+0.05);
+    const sw2 = P(x+w*0.7, y+d*0.4, z+h+0.05);
+    g.push(`<line x1="${r1(sw1[0])}" y1="${r1(sw1[1])}" x2="${r1(sw2[0])}" y2="${r1(sw2[1])}"
+      stroke="#a0c8d8" stroke-width="2.5" stroke-linecap="round" opacity="${r1(0.35*op*energy+0.1*op)}"/>`);
+  }
+
+  /* edge highlight */
+  const allEdges = [[pBL,pBR],[pBR,pBFR],[pBFR,pBFL],[pBFL,pBL],
+    [pTL,pTR],[pTR,pTFR],[pTFR,pTFL],[pTFL,pTL],
+    [pBL,pTL],[pBR,pTR],[pBFR,pTFR],[pBFL,pTFL]];
+  const edgeStr = allEdges.map(([a,b])=>`M${r1(a[0])} ${r1(a[1])}L${r1(b[0])} ${r1(b[1])}`).join('');
+  g.push(`<path d="${edgeStr}" fill="none" stroke="${edgeC}" stroke-width=".6" opacity="${r1(0.3*op)}"/>`);
+
+  /* splat cloud */
+  if (n.density > 0.1 && op > 0.1) {
+    const sf = splatField(n.id);
+    const e = nodeExtent(n);
+    const count = Math.round(36*n.density);
+    for (let i = 0; i < count; i++) {
+      const s = sf[i%sf.length];
+      const sx3d = e.x0 + s[0]*e.w;
+      const sy3d = e.y0 + s[1]*e.d;
+      const sz3d = e.z0 + e.h*(0.7 + s[2]*0.3);
+      const [sx,sy] = P(sx3d,sy3d,sz3d);
+      const rx = clamp((0.1+0.15*s[3])*TILE*0.6, 3, 24);
+      const ry = rx*0.45;
+      const sop = (0.15+0.3*s[5])*n.density*(0.3+0.7*energy)*op;
+      const gc = n.glowColor||fBase;
+      g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(rx)}" ry="${r1(ry)}"
+        fill="url(#sg-${gc.slice(1)})" opacity="${r1(clamp(sop,0,0.5))}"/>`);
+    }
+  }
+
+  return g.join('');
+}
+
+/* ── PIPE ── */
+function pipeMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const op = clamp(n.op,0,1);
+  const energy = clamp(n.energy||0,0,1);
+  const pts = n.path.map(p => P(p[0],p[1],p[2]));
+  const g = [];
+  const r = n.r * TILE;
+  const fBase = n.fill||'#8aaabf';
+  const gc = n.glowColor||'#c8dff0';
+
+  /* shadow */
+  const shadowPts = n.path.map(p=>P(p[0],p[1],0.3));
+  g.push(`<polyline points="${shadowPts.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}"
+    fill="none" stroke="#000" stroke-width="${r1(r*1.4+8)}" stroke-linecap="round"
+    opacity="${r1(0.1*op)}" filter="url(#soft)"/>`);
+
+  /* Pipe barrel — bright top edge */
+  const topOffset = -r*0.35;
+  const topPts = pts.map(p=>[p[0], p[1]+topOffset]);
+  const botPts = pts.map(p=>[p[0], p[1]+r*0.4]);
+
+  /* dark body */
+  g.push(`<polyline points="${pts.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}"
+    fill="none" stroke="${brighten(fBase,0.5)}" stroke-width="${r1(r*1.8)}" stroke-linecap="round" opacity="${r1(op)}"/>`);
+
+  /* mid fill */
+  g.push(`<polyline points="${pts.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}"
+    fill="none" stroke="${fBase}" stroke-width="${r1(r*1.3)}" stroke-linecap="round" opacity="${r1(op)}"/>`);
+
+  /* highlight streak */
+  g.push(`<polyline points="${topPts.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}"
+    fill="none" stroke="#fff" stroke-width="${r1(r*0.3)}" stroke-linecap="round"
+    opacity="${r1(0.18*op)}"/>`);
+
+  /* water flow glow inside pipe */
+  if (energy > 0.3) {
+    g.push(`<polyline points="${pts.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}"
+      fill="none" stroke="${gc}" stroke-width="${r1(r*0.6)}" stroke-linecap="round"
+      opacity="${r1(0.35*energy*op)}" filter="url(#glow-sm)"/>`);
+  }
+
+  /* flange rings */
+  for (let i = 0; i < pts.length; i++) {
+    g.push(`<circle cx="${r1(pts[i][0])}" cy="${r1(pts[i][1])}" r="${r1(r*1.0)}"
+      fill="${brighten(fBase,0.7)}" stroke="${brighten(fBase,1.3)}" stroke-width="1.2"
+      opacity="${r1(op*0.9)}"/>`);
+  }
+
+  return g.join('');
+}
+
+/* ── TURBINE HOUSE ── */
+function turbineMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const {x,y,z,w,d,h,fill} = n;
+  const op = clamp(n.op,0,1);
+  const energy = clamp(n.energy||0,0,1);
+  const g = [];
+
+  const fBase = fill||'#2e3c4d';
+  const fT = brighten(fBase, FACE_TOP+0.2+energy*0.3);
+  const fR = brighten(fBase, FACE_RIGHT+energy*0.1);
+  const fL = brighten(fBase, FACE_LEFT+0.1+energy*0.15);
+  const edgeC = brighten(fBase, 1.5+energy*0.5);
+
+  /* Turbine building base */
+  const p = cornersBox(x,y,z,w,d,h);
+
+  /* AO shadow */
+  const [bx0,by0] = P(x,y,z);
+  const [bx1,by1] = P(x+w,y+d,z);
+  g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2+5)}" rx="${r1(Math.abs(bx1-bx0)*1.1)}" ry="${r1(Math.abs(by1-by0)*0.6)}"
+    fill="#000" opacity="${r1(0.18*op)}" filter="url(#soft)"/>`);
+
+  /* glow pool */
+  if (energy > 0.5) {
+    const gc = n.glowColor||'#5fd8ea';
+    g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2)}" rx="${r1(Math.abs(bx1-bx0)*0.9)}" ry="${r1(Math.abs(by1-by0)*0.6)}"
+      fill="url(#sg-${gc.slice(1)})" opacity="${r1(0.3*energy)}" filter="url(#soft)"/>`);
+  }
+
+  /* faces */
+  g.push(poly([p[0],p[1],p[5],p[4]], fR, '#000', 0, op));
+  g.push(poly([p[0],p[3],p[7],p[4]], fL, '#000', 0, op));
+  g.push(poly([p[4],p[5],p[6],p[7]], fT, 'none', 0, op));
+
+  /* Roof ridge on top */
+  if (op > 0.4) {
+    const ridgePts = [
+      P(x+0.1, y+d*0.5, z+h+0.3),
+      P(x+w-0.1, y+d*0.5, z+h+0.3),
+    ];
+    const ridgeL = [P(x+0.1,y+0.2,z+h), ridgePts[0], ridgePts[1], P(x+w-0.1,y+0.2,z+h)];
+    const ridgeR = [ridgePts[0], P(x+0.1,y+d-0.2,z+h), P(x+w-0.1,y+d-0.2,z+h), ridgePts[1]];
+    g.push(poly(ridgeL, brighten(fT,0.9), 'none', 0, op*0.9));
+    g.push(poly(ridgeR, brighten(fT,0.75), 'none', 0, op*0.9));
+    /* ridge cap */
+    g.push(`<line x1="${r1(ridgePts[0][0])}" y1="${r1(ridgePts[0][1])}"
+      x2="${r1(ridgePts[1][0])}" y2="${r1(ridgePts[1][1])}"
+      stroke="${edgeC}" stroke-width="1.5" opacity="${r1(0.5*op)}"/>`);
+  }
+
+  /* Windows */
+  if (op > 0.3) {
+    const winColor = energy > 0.5 ? '#ffe090' : '#2a3f52';
+    const winOp = energy > 0.5 ? 0.7+0.3*energy : 0.3;
+    for (let i = 0; i < 2; i++) {
+      const wy = y + 0.4 + i*(d-0.8)*0.6;
+      const wz = z + h*0.45;
+      const wp0 = P(x, wy, wz);
+      const wp1 = P(x, wy+0.5, wz);
+      const wp2 = P(x, wy+0.5, wz+0.4);
+      const wp3 = P(x, wy, wz+0.4);
+      g.push(poly([wp0,wp1,wp2,wp3], winColor, 'none', 0, op*winOp));
+    }
+    if (energy > 0.5) {
+      /* window glow */
+      const wgc = n.glowColor||'#5fd8ea';
+      g.push(`<ellipse cx="${r1(P(x,y+d*0.4,z+h*0.55)[0])}" cy="${r1(P(x,y+d*0.4,z+h*0.55)[1])}" rx="12" ry="7"
+        fill="${wgc}" opacity="${r1(0.2*energy)}" filter="url(#glow-sm)"/>`);
+    }
+  }
+
+  /* Inlet pipe connection detail */
+  if (op > 0.5 && energy > 0.1) {
+    const inP = P(x, y+d*0.45, z+h*0.35);
+    g.push(`<circle cx="${r1(inP[0])}" cy="${r1(inP[1])}" r="4"
+      fill="${brighten(fBase,0.5)}" stroke="${edgeC}" stroke-width="1.5" opacity="${r1(op)}"/>`);
+    g.push(`<circle cx="${r1(inP[0])}" cy="${r1(inP[1])}" r="2"
+      fill="${energy>0.5?'#38bdf8':'#1a2a3a'}" opacity="${r1(op)}"/>`);
+  }
+
+  /* Splat */
+  if (n.density > 0.1 && op > 0.1) {
+    const sf = splatField(n.id);
+    const e = nodeExtent(n);
+    const count = Math.round(40*n.density);
+    for (let i = 0; i < count; i++) {
+      const s = sf[i%sf.length];
+      const [sx,sy] = P(e.x0+s[0]*e.w, e.y0+s[1]*e.d, e.z0+e.h*(0.8+s[2]*0.2));
+      const rx = clamp((0.1+0.18*s[3])*TILE*0.55, 3, 20), ry = rx*0.45;
+      const gc = n.glowColor||fBase;
+      g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(rx)}" ry="${r1(ry)}"
+        fill="url(#sg-${gc.slice(1)})" opacity="${r1(clamp((0.2+0.35*s[5])*n.density*(0.3+0.7*energy)*op,0,0.6))}"/>`);
+    }
+  }
+
+  /* edge lines */
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const dStr = edges.map(([a,b])=>`M${r1(p[a][0])} ${r1(p[a][1])}L${r1(p[b][0])} ${r1(p[b][1])}`).join('');
+  g.push(`<path d="${dStr}" fill="none" stroke="${edgeC}" stroke-width="${r1(0.5+energy*0.6)}"
+    opacity="${r1(clamp(0.12+energy*0.45,0,0.7)*op)}"/>`);
+
+  /* Spin vortex aura */
+  if (energy > 0.7) {
+    const [vcx,vcy] = P(x+w/2, y+d/2, z+h*0.5);
+    const vp = 0.5+0.5*Math.sin(time*0.005);
+    g.push(`<circle cx="${r1(vcx)}" cy="${r1(vcy)}" r="${r1(14+vp*6)}"
+      fill="none" stroke="${n.glowColor||'#38bdf8'}" stroke-width="2"
+      stroke-dasharray="4 3" opacity="${r1(0.45*vp)}" filter="url(#glow-sm)"/>`);
+  }
+
+  return g.join('');
+}
+
+/* ── GENERATOR CYLINDER ── */
+function cylinderMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const {x,y,z,w,d,h,fill} = n;
+  const op = clamp(n.op,0,1);
+  const energy = clamp(n.energy||0,0,1);
+  const g = [];
+  const fBase = fill||'#4a5e76';
+  const gc = n.glowColor||'#9fd6ff';
+
+  /* treat as box with cylinder overlay */
+  const p = cornersBox(x,y,z,w,d,h);
+  const fR = brighten(fBase, FACE_RIGHT+energy*0.1);
+  const fL = brighten(fBase, FACE_LEFT+0.1);
+  const fT = brighten(fBase, FACE_TOP+0.2+energy*0.35);
+
+  /* AO shadow */
+  const [bx0,by0] = P(x,y,z);
+  const [bx1,by1] = P(x+w,y+d,z);
+  g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2+4)}" rx="${r1(Math.abs(bx1-bx0)*0.9)}" ry="${r1(Math.abs(by1-by0)*0.5)}"
+    fill="#000" opacity="${r1(0.14*op)}" filter="url(#soft)"/>`);
+
+  /* glow pool */
+  if (energy > 0.4) {
+    g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2)}" rx="${r1(Math.abs(bx1-bx0)*0.8)}" ry="${r1(Math.abs(by1-by0)*0.55)}"
+      fill="url(#sg-${gc.slice(1)})" opacity="${r1(0.35*energy)}" filter="url(#soft)"/>`);
+  }
+
+  /* box base faces */
+  g.push(poly([p[0],p[1],p[5],p[4]], fR, '#000', 0, op));
+  g.push(poly([p[0],p[3],p[7],p[4]], fL, '#000', 0, op));
+  g.push(poly([p[4],p[5],p[6],p[7]], fT, 'none', 0, op));
+
+  /* Cylinder top cap ellipse */
+  if (op > 0.3) {
+    const tcx = (p[4][0]+p[6][0])/2;
+    const tcy = (p[4][1]+p[6][1])/2;
+    const tcRx = Math.abs(p[5][0]-p[4][0])*0.52;
+    const tcRy = Math.abs(p[7][1]-p[4][1])*0.52;
+    g.push(`<ellipse cx="${r1(tcx)}" cy="${r1(tcy)}" rx="${r1(tcRx)}" ry="${r1(tcRy)}"
+      fill="${brighten(fT,1.05)}" stroke="${brighten(fBase,1.6)}" stroke-width="0.8" opacity="${r1(op)}"/>`);
+    /* spinner shaft */
+    g.push(`<ellipse cx="${r1(tcx)}" cy="${r1(tcy)}" rx="${r1(tcRx*0.25)}" ry="${r1(tcRy*0.25)}"
+      fill="${energy>0.4?gc:'#1a2a3a'}" opacity="${r1(op*0.9)}"/>`);
+    if (energy > 0.4) {
+      /* rotation glow */
+      g.push(`<ellipse cx="${r1(tcx)}" cy="${r1(tcy)}" rx="${r1(tcRx*0.35)}" ry="${r1(tcRy*0.35)}"
+        fill="none" stroke="${gc}" stroke-width="1.5" opacity="${r1(0.6*energy)}" filter="url(#glow-sm)"/>`);
+    }
+  }
+
+  /* Coil stripes on cylinder surface */
+  if (op > 0.4) {
+    const nStripes = 4;
+    for (let i = 0; i < nStripes; i++) {
+      const frac = (i+0.5)/nStripes;
+      const pStrL = P(x, y+d*frac, z+h*0.1);
+      const pStrR = P(x+w, y+d*frac, z+h*0.1);
+      const pStrRT = P(x+w, y+d*frac, z+h*0.9);
+      const pStrLT = P(x, y+d*frac, z+h*0.9);
+      g.push(`<line x1="${r1(pStrL[0])}" y1="${r1(pStrL[1])}" x2="${r1(pStrLT[0])}" y2="${r1(pStrLT[1])}"
+        stroke="${brighten(fBase,1.4)}" stroke-width=".7" opacity="${r1(0.2*op)}"/>`);
+    }
+  }
+
+  /* edge lines */
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const dStr = edges.map(([a,b])=>`M${r1(p[a][0])} ${r1(p[a][1])}L${r1(p[b][0])} ${r1(p[b][1])}`).join('');
+  g.push(`<path d="${dStr}" fill="none" stroke="${brighten(fBase,1.5+energy*0.5)}" stroke-width="${r1(0.4+energy*0.5)}"
+    opacity="${r1(clamp(0.1+energy*0.5,0,0.7)*op)}"/>`);
+
+  /* splat */
+  if (n.density > 0.1 && op > 0.1) {
+    const sf = splatField(n.id);
+    const e = nodeExtent(n);
+    const count = Math.round(32*n.density);
+    for (let i = 0; i < count; i++) {
+      const s = sf[i%sf.length];
+      const [sx,sy] = P(e.x0+s[0]*e.w, e.y0+s[1]*e.d, e.z0+e.h*(0.75+s[2]*0.25));
+      const rx = clamp((0.1+0.16*s[3])*TILE*0.5, 3, 18), ry = rx*0.4;
+      g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(rx)}" ry="${r1(ry)}"
+        fill="url(#sg-${gc.slice(1)})" opacity="${r1(clamp((0.18+0.3*s[5])*n.density*(0.3+0.7*energy)*op,0,0.55))}"/>`);
+    }
+  }
+
+  /* Rotation arcs */
+  if (energy > 0.6 && op > 0.5) {
+    const [vcx,vcy] = P(x+w/2, y+d/2, z+h+0.3);
+    for (let arc = 0; arc < 3; arc++) {
+      const ph = time*0.006 + arc*(Math.PI*2/3);
+      const ar = 10 + arc*4;
+      const sx = vcx + Math.cos(ph)*ar*1.5, sy = vcy + Math.sin(ph)*ar*0.7;
+      g.push(`<circle cx="${r1(sx)}" cy="${r1(sy)}" r="2.5"
+        fill="${gc}" opacity="${r1(0.5*energy)}" filter="url(#glow-sm)"/>`);
+    }
+  }
+
+  return g.join('');
+}
+
+/* ── TRANSFORMER ── */
+function transformerMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const {x,y,z,w,d,h,fill} = n;
+  const op = clamp(n.op,0,1);
+  const energy = clamp(n.energy||0,0,1);
+  const g = [];
+  const fBase = fill||'#5a4220';
+  const gc = n.glowColor||'#f0a040';
+  const fT = brighten(fBase, FACE_TOP+0.15+energy*0.3);
+  const fR = brighten(fBase, FACE_RIGHT+energy*0.08);
+  const fL = brighten(fBase, FACE_LEFT+0.1+energy*0.12);
+  const edgeC = brighten(fBase, 1.5+energy*0.5);
+
+  const p = cornersBox(x,y,z,w,d,h);
+
+  /* AO shadow */
+  const [bx0,by0] = P(x,y,z);
+  const [bx1,by1] = P(x+w,y+d,z);
+  g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2+4)}" rx="${r1(Math.abs(bx1-bx0)*0.9)}" ry="${r1(Math.abs(by1-by0)*0.5)}"
+    fill="#000" opacity="${r1(0.14*op)}" filter="url(#soft)"/>`);
+
+  if (energy > 0.4) {
+    g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2)}" rx="${r1(Math.abs(bx1-bx0)*0.8)}" ry="${r1(Math.abs(by1-by0)*0.6)}"
+      fill="url(#sg-${gc.slice(1)})" opacity="${r1(0.3*energy)}" filter="url(#soft)"/>`);
+  }
+
+  /* Faces */
+  g.push(poly([p[0],p[1],p[5],p[4]], fR, '#000', 0, op));
+  g.push(poly([p[0],p[3],p[7],p[4]], fL, '#000', 0, op));
+  g.push(poly([p[4],p[5],p[6],p[7]], fT, 'none', 0, op));
+
+  /* Tank cylinder on top */
+  if (op > 0.4) {
+    const tcx = (p[4][0]+p[6][0])/2 - 2;
+    const tcy = (p[4][1]+p[6][1])/2;
+    const tcRx = Math.abs(p[5][0]-p[4][0])*0.3;
+    const tcRy = Math.abs(p[7][1]-p[4][1])*0.3;
+    const tankH = KZ*0.4;
+    g.push(`<ellipse cx="${r1(tcx)}" cy="${r1(tcy)}" rx="${r1(tcRx)}" ry="${r1(tcRy)}"
+      fill="${brighten(fBase,0.8)}" stroke="${edgeC}" stroke-width="0.7" opacity="${r1(op)}"/>`);
+    g.push(`<ellipse cx="${r1(tcx)}" cy="${r1(tcy-tankH)}" rx="${r1(tcRx)}" ry="${r1(tcRy)}"
+      fill="${brighten(fBase,1.1)}" stroke="${edgeC}" stroke-width="0.7" opacity="${r1(op)}"/>`);
+    /* tank wall */
+    g.push(`<line x1="${r1(tcx-tcRx)}" y1="${r1(tcy)}" x2="${r1(tcx-tcRx)}" y2="${r1(tcy-tankH)}"
+      stroke="${brighten(fBase,0.7)}" stroke-width="${r1(tcRx*2)}" opacity="${r1(op*0.7)}"/>`);
+
+    /* Cooling fins */
+    for (let fi = -1; fi <= 1; fi++) {
+      const fp = P(x + w*0.3 + fi*0.3, y+d+0.05, z+h*0.2);
+      const fp2 = P(x + w*0.3 + fi*0.3, y+d+0.05, z+h*0.8);
+      g.push(`<line x1="${r1(fp[0])}" y1="${r1(fp[1])}" x2="${r1(fp2[0])}" y2="${r1(fp2[1])}"
+        stroke="${edgeC}" stroke-width="2" stroke-linecap="round" opacity="${r1(0.3*op)}"/>`);
+    }
+  }
+
+  /* Bushing insulators on top */
+  if (op > 0.5) {
+    const insulators = [
+      [x+w*0.25,y+d*0.3], [x+w*0.5,y+d*0.3], [x+w*0.75,y+d*0.3]
+    ];
+    for (const [ix,iy] of insulators) {
+      const ip0 = P(ix, iy, z+h);
+      const ip1 = P(ix, iy, z+h+0.5);
+      g.push(`<line x1="${r1(ip0[0])}" y1="${r1(ip0[1])}" x2="${r1(ip1[0])}" y2="${r1(ip1[1])}"
+        stroke="${energy>0.5?gc:'#4a5a6a'}" stroke-width="2" stroke-linecap="round"
+        opacity="${r1(0.6*op)}"/>`);
+      g.push(`<circle cx="${r1(ip1[0])}" cy="${r1(ip1[1])}" r="3"
+        fill="${energy>0.5?gc:'#2a3a4a'}" opacity="${r1(op*0.9)}"
+        ${energy>0.5?'filter="url(#glow-sm)"':''}/>`)
+    }
+  }
+
+  /* edge lines */
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const dStr = edges.map(([a,b])=>`M${r1(p[a][0])} ${r1(p[a][1])}L${r1(p[b][0])} ${r1(p[b][1])}`).join('');
+  g.push(`<path d="${dStr}" fill="none" stroke="${edgeC}" stroke-width="${r1(0.5+energy*0.5)}"
+    opacity="${r1(clamp(0.12+energy*0.4,0,0.65)*op)}"/>`);
+
+  /* splat */
+  if (n.density > 0.1 && op > 0.1) {
+    const sf = splatField(n.id);
+    const e = nodeExtent(n);
+    const count = Math.round(28*n.density);
+    for (let i = 0; i < count; i++) {
+      const s = sf[i%sf.length];
+      const [sx,sy] = P(e.x0+s[0]*e.w, e.y0+s[1]*e.d, e.z0+e.h*(0.75+s[2]*0.25));
+      const rx = clamp((0.08+0.14*s[3])*TILE*0.55, 2, 16), ry = rx*0.4;
+      g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(rx)}" ry="${r1(ry)}"
+        fill="url(#sg-${gc.slice(1)})" opacity="${r1(clamp((0.15+0.28*s[5])*n.density*(0.3+0.7*energy)*op,0,0.5))}"/>`);
+    }
+  }
+
+  /* Halo pulse */
+  if (energy > 0.8) {
+    const [hx,hy] = P(x+w/2, y+d/2, z+h*0.5);
+    const puls = 0.5+0.5*Math.sin(time*0.003);
+    g.push(`<ellipse cx="${r1(hx)}" cy="${r1(hy)}" rx="${r1(16+puls*8)}" ry="${r1(8+puls*4)}"
+      fill="none" stroke="${gc}" stroke-width="1.5" opacity="${r1(0.4*puls)}" filter="url(#glow-sm)"/>`);
+  }
+
+  return g.join('');
+}
+
+/* ── GRID TOWER ── */
+function towerMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const {x,y,z,w,d,h,fill} = n;
+  const op = clamp(n.op,0,1);
+  const energy = clamp(n.energy||0,0,1);
+  const g = [];
+  const fBase = fill||'#2e3a4c';
+  const gc = n.glowColor||'#88aaff';
+  const fT = brighten(fBase, FACE_TOP+0.2+energy*0.3);
+  const fR = brighten(fBase, FACE_RIGHT+energy*0.1);
+  const fL = brighten(fBase, FACE_LEFT+energy*0.15);
+  const edgeC = brighten(fBase, 1.6+energy*0.5);
+
+  const p = cornersBox(x,y,z,w,d,h);
+
+  /* AO shadow */
+  const [bx0,by0] = P(x,y,z);
+  const [bx1,by1] = P(x+w,y+d,z);
+  g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2+4)}" rx="${r1(Math.abs(bx1-bx0)*0.9)}" ry="${r1(Math.abs(by1-by0)*0.5)}"
+    fill="#000" opacity="${r1(0.14*op)}" filter="url(#soft)"/>`);
+
+  if (energy > 0.4) {
+    g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2)}" rx="${r1(Math.abs(bx1-bx0)*0.9)}" ry="${r1(Math.abs(by1-by0)*0.6)}"
+      fill="url(#sg-${gc.slice(1)})" opacity="${r1(0.35*energy)}" filter="url(#soft)"/>`);
+  }
+
+  /* Truss-like front face (lattice) */
+  g.push(poly([p[0],p[1],p[5],p[4]], fR, '#000', 0, op));
+  g.push(poly([p[0],p[3],p[7],p[4]], fL, '#000', 0, op));
+  g.push(poly([p[4],p[5],p[6],p[7]], fT, 'none', 0, op));
+
+  /* Lattice cross-bracing */
+  if (op > 0.4) {
+    const nSections = 4;
+    for (let i = 0; i < nSections; i++) {
+      const z0 = z + i*h/nSections;
+      const z1 = z + (i+1)*h/nSections;
+      /* right face X braces */
+      const pA0 = P(x, y, z0); const pB0 = P(x+w, y, z0);
+      const pA1 = P(x, y, z1); const pB1 = P(x+w, y, z1);
+      g.push(`<line x1="${r1(pA0[0])}" y1="${r1(pA0[1])}" x2="${r1(pB1[0])}" y2="${r1(pB1[1])}"
+        stroke="${edgeC}" stroke-width=".8" opacity="${r1(0.3*op)}"/>`);
+      g.push(`<line x1="${r1(pB0[0])}" y1="${r1(pB0[1])}" x2="${r1(pA1[0])}" y2="${r1(pA1[1])}"
+        stroke="${edgeC}" stroke-width=".8" opacity="${r1(0.3*op)}"/>`);
+    }
+  }
+
+  /* High-voltage insulator strings on top */
+  if (op > 0.5) {
+    const armLen = 1.2;
+    const armPositions = [0.25, 0.75];
+    for (const ap of armPositions) {
+      const armP = P(x + w*ap, y+d*0.5, z+h+0.1);
+      const insP = P(x + w*ap, y+d*0.5, z+h+0.8);
+      g.push(`<line x1="${r1(armP[0])}" y1="${r1(armP[1])}" x2="${r1(insP[0])}" y2="${r1(insP[1])}"
+        stroke="${energy>0.5?gc:'#3a4a5a'}" stroke-width="2.5" stroke-linecap="round"
+        opacity="${r1(0.7*op)}" ${energy>0.5?'filter="url(#glow-sm)"':''}/>`);
+      g.push(`<circle cx="${r1(insP[0])}" cy="${r1(insP[1])}" r="3.5"
+        fill="${energy>0.5?gc:'#1e2a3a'}" opacity="${r1(op*0.9)}"
+        ${energy>0.5?'filter="url(#glow-sm)"':''}/>`)
+    }
+    /* cross arm */
+    const ca0 = P(x+w*0.1, y+d*0.5, z+h+0.1);
+    const ca1 = P(x+w*0.9, y+d*0.5, z+h+0.1);
+    g.push(`<line x1="${r1(ca0[0])}" y1="${r1(ca0[1])}" x2="${r1(ca1[0])}" y2="${r1(ca1[1])}"
+      stroke="${edgeC}" stroke-width="1.5" opacity="${r1(0.5*op)}"/>`);
+  }
+
+  /* edge lines */
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const dStr = edges.map(([a,b])=>`M${r1(p[a][0])} ${r1(p[a][1])}L${r1(p[b][0])} ${r1(p[b][1])}`).join('');
+  g.push(`<path d="${dStr}" fill="none" stroke="${edgeC}" stroke-width="${r1(0.5+energy*0.5)}"
+    opacity="${r1(clamp(0.15+energy*0.45,0,0.75)*op)}"/>`);
+
+  /* splat */
+  if (n.density > 0.1 && op > 0.1) {
+    const sf = splatField(n.id);
+    const e = nodeExtent(n);
+    const count = Math.round(24*n.density);
+    for (let i = 0; i < count; i++) {
+      const s = sf[i%sf.length];
+      const [sx,sy] = P(e.x0+s[0]*e.w, e.y0+s[1]*e.d, e.z0+e.h*(0.6+s[2]*0.4));
+      const rx = clamp((0.08+0.12*s[3])*TILE*0.5, 2, 14), ry = rx*0.38;
+      g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(rx)}" ry="${r1(ry)}"
+        fill="url(#sg-${gc.slice(1)})" opacity="${r1(clamp((0.15+0.25*s[5])*n.density*(0.3+0.7*energy)*op,0,0.5))}"/>`);
+    }
+  }
+
+  /* Corona glow at top when active */
+  if (energy > 0.7) {
+    const topP = P(x+w*0.5, y+d*0.5, z+h+0.9);
+    const puls = 0.5+0.5*Math.sin(time*0.004+1);
+    g.push(`<circle cx="${r1(topP[0])}" cy="${r1(topP[1])}" r="${r1(5+puls*3)}"
+      fill="${gc}" opacity="${r1(0.6*puls*energy)}" filter="url(#glow)"/>`);
+  }
+
+  return g.join('');
+}
+
+/* ── MOUNTAIN PRISM ── */
+function prismMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const {x,y,z,w,d,h,fill} = n;
+  const op = clamp(n.op,0,1);
+  const fBase = fill||'#1c2f1f';
+  const fR = brighten(fBase, FACE_RIGHT+0.05);
+  const fL = brighten(fBase, FACE_LEFT);
+  const g = [];
+
+  /* mountain as prism: 2 triangular faces + 2 trapezoidal */
+  const pBL  = P(x,   y,   z);
+  const pBR  = P(x+w, y,   z);
+  const pBFR = P(x+w, y+d, z);
+  const pBFL = P(x,   y+d, z);
+  const pTop = P(x+w*0.5, y+d*0.5, z+h);
+
+  /* sides */
+  g.push(poly([pBL, pBR, pTop], fR, 'none', 0, op*0.9));
+  g.push(poly([pBL, pBFL, pTop], fL, 'none', 0, op*0.9));
+  g.push(poly([pBR, pBFR, pTop], fR, 'none', 0, op*0.75));
+
+  /* snow cap hint */
+  const pSnow0 = P(x+w*0.35, y+d*0.35, z+h*0.78);
+  const pSnow1 = P(x+w*0.65, y+d*0.35, z+h*0.78);
+  const pSnow2 = P(x+w*0.65, y+d*0.65, z+h*0.78);
+  const pSnow3 = P(x+w*0.35, y+d*0.65, z+h*0.78);
+  g.push(poly([pSnow0, pSnow1, pTop], '#d8e8f0', 'none', 0, op*0.4));
+  g.push(poly([pSnow0, pSnow3, pTop], '#c8dce8', 'none', 0, op*0.3));
+
+  /* edge */
+  g.push(`<line x1="${r1(pBL[0])}" y1="${r1(pBL[1])}" x2="${r1(pTop[0])}" y2="${r1(pTop[1])}"
+    stroke="${brighten(fBase,1.5)}" stroke-width=".6" opacity="${r1(0.2*op)}"/>`);
+  g.push(`<line x1="${r1(pBR[0])}" y1="${r1(pBR[1])}" x2="${r1(pTop[0])}" y2="${r1(pTop[1])}"
+    stroke="${brighten(fBase,1.5)}" stroke-width=".6" opacity="${r1(0.2*op)}"/>`);
+
+  /* vegetation splats at base */
+  if (op > 0.5) {
+    const sf = splatField(n.id+'_veg');
+    for (let i = 0; i < 15; i++) {
+      const s = sf[i%sf.length];
+      const vx = x + s[0]*w, vy = y + s[1]*d, vz = z + s[2]*h*0.3;
+      const [sx,sy] = P(vx,vy,vz);
+      g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(5+5*s[3])}" ry="${r1(2.5+2.5*s[3])}"
+        fill="${brighten(fBase, 1.4)}" opacity="${r1(0.15*op)}"/>`);
+    }
+  }
+
+  return g.join('');
+}
+
+/* ── PARTICLES ── */
+function particleMarkup(scene, time) {
+  const byId = {};
+  for (const n of scene.nodes) byId[n.id] = n;
+  const g = [];
+
+  for (const d of scene.particles) {
+    const count = Math.round(clamp((d.rate||6)*1.3, 3, 20));
+    const col = d.color||'#38bdf8';
+
+    if (d.kind === 'vortex') {
+      const nd = byId[d.node];
+      if (!nd) continue;
+      const e = nodeExtent(nd);
+      const cx = (e.x0+e.x1)/2, cy = (e.y0+e.y1)/2;
+      const rad = Math.max(e.w, e.d)*0.4;
+      const zc = e.z0+e.h*0.45;
+      for (let i = 0; i < count; i++) {
+        const ph = time*0.0045 + i*Math.PI*2/count;
+        const x = cx + Math.cos(ph)*rad;
+        const y = cy + Math.sin(ph)*rad;
+        const z = zc + Math.sin(ph*2+i)*e.h*0.2;
+        const [sx,sy] = P(x,y,z);
+        const s = 3.2+2.0*Math.abs(Math.sin(ph));
+        const pOp = 0.4+0.5*Math.abs(Math.cos(ph));
+        g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(s*1.6)}" ry="${r1(s*0.7)}"
+          fill="${col}" opacity="${r1(pOp)}" filter="url(#glow-sm)"/>`);
+      }
+      continue;
+    }
+
+    const from = byId[d.from];
+    if (!from) continue;
+
+    function anchorOf(nd, end) {
+      if (nd.kind==='pipe') {
+        const pp = end==='from' ? nd.path[0] : nd.path[nd.path.length-1];
+        return [pp[0],pp[1],pp[2]];
+      }
+      const e = nodeExtent(nd);
+      return [e.cx, e.cy, e.z0+e.h*(end==='from'?0.85:0.4)];
+    }
+
+    const a = anchorOf(from, 'from');
+    const toNode = Array.isArray(d.to) ? null : byId[d.to];
+    if (!toNode && !Array.isArray(d.to)) continue;
+    const b = Array.isArray(d.to) ? d.to : anchorOf(toNode, 'to');
+    const speed = d.kind==='spark' ? 0.00058 : 0.00036;
+
+    for (let i = 0; i < count; i++) {
+      let t = (time*speed + i/count) % 1;
+      let wx = lerp(a[0],b[0],t);
+      let wy = lerp(a[1],b[1],t);
+      let wz = lerp(a[2],b[2],t);
+
+      if (d.kind==='spark') {
+        wz += Math.sin(Math.PI*t)*1.1;
+        const [sx,sy] = P(wx,wy,wz);
+        const s = 2.5+1.5*Math.sin(t*Math.PI);
+        g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(s*1.5)}" ry="${r1(s)}"
+          fill="${col}" opacity="${r1(0.9-t*0.3)}" filter="url(#glow-sm)"/>`);
+      } else {
+        wx += Math.sin(t*8+i)*0.12;
+        wy += Math.cos(t*7+i)*0.12;
+        const [sx,sy] = P(wx,wy,wz);
+        const s = 3.5+1.5*Math.sin(t*Math.PI);
+        /* trail effect: 2 smaller dots behind */
+        const t2 = Math.max(0,t-0.04);
+        const wx2=lerp(a[0],b[0],t2), wy2=lerp(a[1],b[1],t2), wz2=lerp(a[2],b[2],t2);
+        const [sx2,sy2] = P(wx2+Math.sin(t2*8+i)*0.12, wy2+Math.cos(t2*7+i)*0.12, wz2);
+        g.push(`<ellipse cx="${r1(sx2)}" cy="${r1(sy2)}" rx="${r1(s*1.0)}" ry="${r1(s*0.45)}"
+          fill="${col}" opacity="${r1(0.3)}"/>`);
+        g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(s*1.5)}" ry="${r1(s*0.65)}"
+          fill="${col}" opacity="${r1(0.8)}" filter="url(#glow-sm)"/>`);
+      }
+    }
+  }
+  return g.join('');
+}
+
+/* ── RESERVOIR SPECIAL ── */
+function reservoirMarkup(n, time) {
+  if (n.op < 0.02) return '';
+  const {x,y,z,w,d,h,fill} = n;
+  const op = clamp(n.op,0,1);
+  const energy = clamp(n.energy||0,0,1);
+  const g = [];
+  const fBase = fill||'#145d7a';
+  const fT = brighten(fBase, FACE_TOP+0.4);
+  const fR = brighten(fBase, FACE_RIGHT+0.1);
+  const fL = brighten(fBase, FACE_LEFT+0.15);
+
+  const p = cornersBox(x,y,z,w,d,h);
+
+  /* AO */
+  const [bx0,by0] = P(x,y,z);
+  const [bx1,by1] = P(x+w,y+d,z);
+  g.push(`<ellipse cx="${r1((bx0+bx1)/2)}" cy="${r1((by0+by1)/2+5)}" rx="${r1(Math.abs(bx1-bx0)*1.0)}" ry="${r1(Math.abs(by1-by0)*0.6)}"
+    fill="#000" opacity="${r1(0.1*op)}" filter="url(#soft)"/>`);
+
+  /* Water body faces */
+  g.push(poly([p[0],p[1],p[5],p[4]], fR, '#000', 0, op));
+  g.push(poly([p[0],p[3],p[7],p[4]], fL, '#000', 0, op));
+
+  /* Water surface with animated ripple */
+  const waveOp = 0.7+0.3*Math.sin(time*0.0012);
+  g.push(poly([p[4],p[5],p[6],p[7]], fT, 'none', 0, op));
+
+  /* Ripple rings on surface */
+  const wcx = (p[4][0]+p[6][0])/2;
+  const wcy = (p[4][1]+p[6][1])/2;
+  const wRx = Math.abs(p[5][0]-p[4][0])*0.42;
+  const wRy = Math.abs(p[7][1]-p[4][1])*0.42;
+  for (let ring = 0; ring < 3; ring++) {
+    const rp = ((time*0.0008 + ring*0.33) % 1);
+    const rScale = 0.3 + rp*0.7;
+    g.push(`<ellipse cx="${r1(wcx)}" cy="${r1(wcy)}" rx="${r1(wRx*rScale)}" ry="${r1(wRy*rScale)}"
+      fill="none" stroke="#7fe3ff" stroke-width="1.5" opacity="${r1(0.3*(1-rp)*waveOp*op)}"/>`);
+  }
+
+  /* Surface shimmer splat */
+  if (op > 0.3) {
+    const sf = splatField('reservoir_surf');
+    const e = nodeExtent(n);
+    for (let i = 0; i < 20; i++) {
+      const s = sf[i%sf.length];
+      const wx = e.x0+s[0]*e.w, wy = e.y0+s[1]*e.d, wz = e.z1+0.01;
+      const [sx,sy] = P(wx,wy,wz);
+      const shim = 0.7+0.3*Math.sin(time*0.0015+i*2.1);
+      g.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(8+10*s[2])}" ry="${r1(4+5*s[3])}"
+        fill="#7fe3ff" opacity="${r1(0.06*shim*op)}"/>`);
+    }
+  }
+
+  /* edge lines */
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const dStr = edges.map(([a,b])=>`M${r1(p[a][0])} ${r1(p[a][1])}L${r1(p[b][0])} ${r1(p[b][1])}`).join('');
+  g.push(`<path d="${dStr}" fill="none" stroke="${brighten(fBase,1.6)}" stroke-width=".6" opacity="${r1(0.3*op)}"/>`);
+
+  return g.join('');
+}
+
+/* ── LABEL ── */
+const CHAR_W = 6.2;
+const TAG_COL = {
+  ok:    ['#2de899','#02240e'],
+  warn:  ['#f8a832','#200f00'],
+  green: ['#2de899','#02240e'],
+  muted: ['#2e3f52','#7a90a5'],
+};
+
+function screenBox(n) {
+  const e = nodeExtent(n);
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for (const X of [e.x0,e.x1]) for (const Y of [e.y0,e.y1]) for (const Z of [e.z0,e.z1]) {
+    const [sx,sy] = P(X,Y,Z); x0=Math.min(x0,sx);y0=Math.min(y0,sy);x1=Math.max(x1,sx);y1=Math.max(y1,sy);
+  }
+  return { x0:x0-2, y0:y0-2, x1:x1+2, y1:y1+2, cx:(x0+x1)/2, cy:(y0+y1)/2, w:x1-x0+4, h:y1-y0+4 };
+}
+
+function overlapArea(a,b) {
+  const w = Math.min(a.x+a.w,b.x+b.w) - Math.max(a.x,b.x);
+  const h = Math.min(a.y+a.h,b.y+b.h) - Math.max(a.y,b.y);
+  return w>0 && h>0 ? w*h : 0;
+}
+
+function outOfView(b) {
+  const x0=b.x+TX, y0=b.y+TY, x1=x0+b.w, y1=y0+b.h;
+  const ow = Math.max(0,-x0) + Math.max(0,x1-VIEW.w);
+  const oh = Math.max(0,-y0) + Math.max(0,y1-VIEW.h);
+  return ow*Math.max(1,b.h) + oh*Math.max(1,b.w);
+}
+
+function labelBoxes(nodes) {
+  const placed=[], boxes=[];
+  const silhouettes = nodes.filter(n=>n.layer!==0 && n.op>=0.4).map(screenBox);
+  nodes.forEach((n,i)=>{
+    if (!n.label || n.op<0.4) return;
+    const b = screenBox(n);
+    const tag = n.tags && n.tags[0] ? n.tags[0] : null;
+    const lw = Math.max(44, n.label.length*CHAR_W + (tag ? tag.t.length*5.5+16 : 0)) + 14;
+    const lh = tag ? 36 : 20;
+    const cands = [
+      { x: b.cx-lw/2, y: b.y0-lh-10 },
+      { x: b.cx-lw/2, y: b.y1+10 },
+      { x: b.x0-lw-10, y: b.cy-lh/2 },
+      { x: b.x1+10, y: b.cy-lh/2 },
+    ];
+    let best=null, bestScore=Infinity;
+    for (const c of cands) {
+      const box = { x:c.x, y:c.y, w:lw, h:lh };
+      let ph=0, sh=0;
+      for (const p of placed) ph += overlapArea(box,p);
+      if (n.layer!==0) for (const s of silhouettes) sh += overlapArea(box,s);
+      const score = 5*i + 2.4*ph + 1.1*sh + 8*outOfView(box);
+      if (score < bestScore) { bestScore=score; best={...box,id:n.id,node:n}; }
+    }
+    placed.push(best); boxes.push(best);
+  });
+  return boxes;
+}
+
+function labelMarkup(nodes) {
+  const g = [];
+  for (const box of labelBoxes(nodes)) {
+    const n = box.node;
+    const e = screenBox(n);
+    const lx = box.x, ly = box.y, lw = box.w, lh = box.h;
+    const lo = clamp((n.op-0.4)*2, 0, 1);
+    const tag = n.tags && n.tags[0] ? n.tags[0] : null;
+    const ax = clamp(lx+lw/2, e.x0, e.x1);
+    const below = ly > e.cy;
+
+    /* connector line */
+    g.push(`<line x1="${r1(lx+lw/2)}" y1="${r1(below ? ly : ly+lh)}" x2="${r1(ax)}" y2="${r1(below ? e.y1 : e.y0)}"
+      stroke="#2e4155" stroke-width=".8" opacity="${r1(lo*0.5)}"/>`);
+
+    /* label box */
+    g.push(`<rect x="${r1(lx)}" y="${r1(ly)}" width="${r1(lw)}" height="${r1(lh)}" rx="5"
+      fill="#070c12" fill-opacity=".92" stroke="#1e2d3e" stroke-width=".8" opacity="${r1(lo)}"/>`);
+
+    /* tag badge */
+    if (tag) {
+      const [bg,fg] = TAG_COL[tag.k]||TAG_COL.muted;
+      const tw = tag.t.length*5.5+10;
+      g.push(`<rect x="${r1(lx+5)}" y="${r1(ly+4)}" width="${r1(tw)}" height="12" rx="6"
+        fill="${bg}" opacity="${r1(0.9*lo)}"/>`);
+      g.push(`<text x="${r1(lx+10)}" y="${r1(ly+13.5)}" font-size="8.5" font-family="'JetBrains Mono',monospace" fill="${fg}" font-weight="500" opacity="${r1(lo)}">${tag.t}</text>`);
+    }
+    g.push(`<text x="${r1(lx+7)}" y="${r1(ly+(tag?29:13.5))}" font-size="10.5" font-family="'Inter',sans-serif" fill="#c8d8e8" font-weight="500" opacity="${r1(lo)}">${n.label}</text>`);
+  }
+  return g.join('');
+}
+
+/* ── RENDER NODE ── */
+function renderNode(n, time) {
+  switch (n.kind) {
+    case 'box':         return boxMarkup(n, time);
+    case 'dam':         return damMarkup(n, time);
+    case 'pipe':        return pipeMarkup(n, time);
+    case 'turbine':     return turbineMarkup(n, time);
+    case 'cylinder':    return cylinderMarkup(n, time);
+    case 'transformer': return transformerMarkup(n, time);
+    case 'tower':       return towerMarkup(n, time);
+    case 'prism':       return prismMarkup(n, time);
+    default:            return boxMarkup(n, time);
+  }
+}
+
+/* ── RESERVOIR SPECIAL DISPATCH ── */
+function renderNodeDispatch(n, time) {
+  if (n.id === 'terrain') return terrainMarkup(n, time);
+  if (n.id === 'reservoir') return reservoirMarkup(n, time);
+  return renderNode(n, time);
+}
+
+/* ── SORT (painter's algo) ── */
+function sortOrder(n) {
+  if (n.id === 'terrain') return -1e9;
+  const e = nodeExtent(n);
+  const layerBase = (n.layer ?? 1) * 1e7;
+  return layerBase + (e.cx+e.cy)*200 + e.cz;
+}
+
+/* ── FRAME ── */
+function frameSVG(timeMs=0, scene=app.scene) {
+  const nodes = scene.nodes.filter(n=>n.op>0.02).sort((a,b)=>sortOrder(a)-sortOrder(b));
+  const defs = buildDefs(scene, timeMs);
+  const bg = bgMarkup();
+
+  const bodyParts = [];
+  for (const n of nodes) bodyParts.push(renderNodeDispatch(n, timeMs));
+  bodyParts.push(particleMarkup(scene, timeMs));
+  bodyParts.push(labelMarkup(nodes));
+
+  return `<defs>${defs}</defs>${bg}<g transform="translate(${TX},${TY})">${bodyParts.join('')}</g>`;
+}
+
+/* ============================================================
+   UI + BOOT
+   ============================================================ */
+const METRIC_DEF = [
+  {key:'head',  label:'Head Air',       unit:'m',    max:120, amber:false},
+  {key:'flow',  label:'Debit',          unit:'m³/s', max:120, amber:false},
+  {key:'rpm',   label:'Putaran Turbin', unit:'RPM',  max:400, amber:true},
+  {key:'power', label:'Daya Output',    unit:'MW',   max:100, amber:true},
+];
+
+function boot() {
+  const $  = id => document.getElementById(id);
+  const svg = $('svg'), list = $('step-list');
+  const hudN = $('hud-n'), hudCh = $('hud-chapter');
+  const pChip = $('p-chapter'), pTitle = $('p-title');
+  const pBody = $('p-body');
+  const pCallout = $('p-callout'), clLabel = $('cl-label'), clText = $('cl-text');
+  const pChanges = $('p-changes'), pMetrics = $('p-metrics');
+
+  /* metrics DOM */
+  pMetrics.innerHTML = METRIC_DEF.map(m =>
+    `<div class="metric${m.amber?' amber':''}" data-k="${m.key}">
+      <div class="m-label">${m.label}</div>
+      <div class="m-val"><span class="m-num">0</span><small>${m.unit}</small></div>
+      <div class="m-bar"><div class="m-bar-fill"></div></div>
+    </div>`).join('');
+
+  const metricEls = {};
+  for (const el of pMetrics.querySelectorAll('.metric')) {
+    metricEls[el.dataset.k] = { num: el.querySelector('.m-num'), fill: el.querySelector('.m-bar-fill') };
+  }
+
+  /* step buttons */
+  const btns = STEPS.map((s,i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.className = 'step-btn';
+    b.type = 'button';
+    b.innerHTML = `<span class="step-no">${String(i+1).padStart(2,'0')}</span><span class="step-tx">${s.title}</span>`;
+    b.addEventListener('click', () => go(i));
+    li.append(b); list.append(li);
+    return b;
+  });
+
+  function paintPanel(i) {
+    const s = STEPS[i];
+    pChip.textContent = s.chapter;
+    hudCh.textContent = s.chapter;
+    pTitle.textContent = s.title;
+    pBody.innerHTML = s.body;
+    pCallout.className = 'callout ' + s.callout.kind;
+    clLabel.textContent = s.callout.label;
+    clText.textContent = s.callout.text;
+    pChanges.innerHTML = s.changes.map(c => {
+      const cls = c.op==='+' ? 'ch-add' : c.op==='−'||c.op==='-' ? 'ch-del' : 'ch-mod';
+      return `<li class="${cls}"><span class="ch-op">${c.op}</span><span>${c.text}</span></li>`;
+    }).join('');
+    for (const m of METRIC_DEF) {
+      const v = s.metrics[m.key]||0;
+      metricEls[m.key].num.textContent = Math.round(v*10)/10;
+      metricEls[m.key].fill.style.width = Math.round(clamp(v/m.max,0,1)*100)+'%';
+    }
+    hudN.textContent = String(i+1).padStart(2,'0') + ' / ' + String(STEPS.length).padStart(2,'0');
+    btns.forEach((b,j) => b.setAttribute('aria-current', j===i?'step':'false'));
+    svg.setAttribute('aria-label', `Langkah ${i+1}: ${s.title}`);
+  }
+
+  const reduced = typeof matchMedia!=='undefined' && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let needsDraw = true;
+
+  function go(i, push=true) {
+    const idx = clamp(Math.round(i), 0, STEPS.length-1);
+    setStep(idx, performance.now());
+    paintPanel(idx);
+    needsDraw = true;
+    if (push) history.replaceState(null,'','#/'+(idx+1));
+  }
+
+  const playBtn = $('bt-play'), resetBtn = $('bt-reset');
+  let autoTimer = 0;
+  function setPlaying(on) {
+    clearInterval(autoTimer);
+    autoTimer = on ? setInterval(()=>go((app.step+1)%STEPS.length), 6000) : 0;
+    playBtn.textContent = on ? '⏸ Pause' : '▶ Play';
+    playBtn.setAttribute('aria-pressed', on?'true':'false');
+    if (on) playBtn.classList.add('active'); else playBtn.classList.remove('active');
+  }
+  playBtn.addEventListener('click', () => setPlaying(!autoTimer));
+  resetBtn.addEventListener('click', () => { setPlaying(false); go(0); });
+
+  function loop(now) {
+    if (app.prog < 1) {
+      app.prog = Math.min(1, (now-app.t0)/800);
+      app.scene = tween(app.prev, app.next, ease(app.prog));
+      needsDraw = true;
+    }
+    if (needsDraw || !reduced) {
+      svg.innerHTML = frameSVG(reduced ? 2500 : now);
+      needsDraw = false;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  const hashIndex = () => {
+    const m = /^#\/([1-9])$/.exec(location.hash);
+    return m ? clamp(+m[1]-1, 0, STEPS.length-1) : 0;
+  };
+
+  addEventListener('keydown', e => {
+    if (e.altKey||e.ctrlKey||e.metaKey) return;
+    let t = null;
+    if (e.key==='ArrowRight'||e.key==='j') t = app.step+1;
+    else if (e.key==='ArrowLeft'||e.key==='k') t = app.step-1;
+    else if (e.key==='Home') t = 0;
+    else if (e.key==='End') t = STEPS.length-1;
+    if (t===null) return;
+    e.preventDefault(); go(t);
+  });
+
+  addEventListener('hashchange', () => go(hashIndex(), false));
+  go(hashIndex(), false);
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- export untuk pengujian Node.js ---------------- */
+Object.assign(globalThis, {
+  STEPS, buildScene, frameSVG, labelBoxes, screenBox, nodeExtent, order, sortOrder, setStep, tween,
+  P, VIEW, TX, TY,
+});
+
+if (typeof document !== 'undefined') boot();
+</script>
+</body>
+</html>
