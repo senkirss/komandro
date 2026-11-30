@@ -578,6 +578,10 @@ function flowPath(pts,col,o={}){
   const gap=o.gap||15,size=o.size||2.4,alpha=o.a??.55,lw=o.lw||1.2;
   const off=(time*(o.speed||42)+(o.phase||0))%gap;
   ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.setLineDash([3,8]);ctx.lineDashOffset=-(time*(o.speed||42)*.6+(o.phase||0))%1000;
+  ctx.strokeStyle=rgba(hex(col),alpha*.26);ctx.lineWidth=lw*1.7;ctx.stroke();
+  ctx.setLineDash([]);
   for(let d=off;d<total;d+=gap){
     const p=along(q,d),fade=clamp(Math.min(d/(gap*.8),(total-d)/(gap*.8)),0,1);
     ctx.beginPath();
@@ -619,35 +623,53 @@ function routeNode(pt,col,active,end){
 }
 function drawRoutes(pl,stageIx){
   const list=pl.routes.map((r,i)=>({r,i})).filter(o=>o.r.at<=stageIx+.001)
-    .sort((a,b)=>((a.r.at===stageIx)?1:0)-((b.r.at===stageIx)?1:0)||a.r.at-b.r.at);
+    .sort((a,b)=>a.r.at-b.r.at);
+  const latest=list.length?Math.max(...list.map(o=>o.r.at)):-1;
   for(const {r} of list){
-    const active=r.at>=stageIx-.001;
+    const active=r.at===latest;
     const pts=r.pts.map(p=>P(p[0],p[1],p[2]+.06));
     if(pts.length<2)continue;
-    const k=hex(r.col||'#4fd1ff'),mode=r.mode??1,fl=r.flow??.5;
+    const k=hex(r.col||'#4fd1ff'),fl=r.flow??.5;
     let total=0;for(let i=1;i<pts.length;i++)total+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
-    const gap=active?(mode===2?52:48):86;
-    const spd=active?(mode===2?190+120*fl:110+70*fl):36+20*fl;
-    const off=(time*spd+r.pts.length*23)%gap;
     ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
     routeSmooth(pts);
-    ctx.strokeStyle=`rgba(0,0,0,${active?.55:.22})`;ctx.lineWidth=active?12:8;ctx.stroke();
-    ctx.strokeStyle=rgba(k,active?.14:.045);ctx.lineWidth=active?16:9;ctx.stroke();
-    ctx.strokeStyle=rgba(k,active?.30:.085);ctx.lineWidth=active?6.5:4;ctx.stroke();
-    ctx.strokeStyle=rgba(k,active?.92:.26);ctx.lineWidth=active?2.4:1.1;ctx.stroke();
-    if(active){ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=.8;ctx.stroke()}
-    for(let d=off;d<total;d+=gap){
-      const q=along(pts,d),fade=clamp(Math.min(d/(gap*.75),(total-d)/(gap*.75)),0,1);
-      const a=(active?.95:.16)*fade;if(a<=.01)continue;
-      ctx.beginPath();ctx.moveTo(q.x-q.dx*(mode===2?18:12),q.y-q.dy*(mode===2?18:12));ctx.lineTo(q.x,q.y);
-      ctx.strokeStyle=rgba(k,a*.35);ctx.lineWidth=active?3.4:1.6;ctx.stroke();
-      if(active)glow(q.x,q.y,mode===2?17:20,r.col,a*.55,.85);
-      ctx.beginPath();ctx.arc(q.x,q.y,active?(mode===2?2.5:2.9):1.4,0,7);
-      ctx.fillStyle=mode===2?`rgba(255,255,255,${a})`:rgba(mixc(r.col||'#4fd1ff','#ffffff',.45),a);ctx.fill();
+    // channel bed and the body of flowing material
+    ctx.strokeStyle=`rgba(0,0,0,${active?.55:.22})`;ctx.lineWidth=active?15:9;ctx.stroke();
+    ctx.strokeStyle=rgba(k,active?.13:.04);ctx.lineWidth=active?22:11;ctx.stroke();
+    ctx.strokeStyle=rgba(k,active?.42:.12);ctx.lineWidth=active?9:4;ctx.stroke();
+    ctx.strokeStyle=rgba(mixc(r.col||'#4fd1ff','#ffffff',.28),active?.72:.16);ctx.lineWidth=active?4:1.6;ctx.stroke();
+    if(active){ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.stroke()}
+    // continuous flow: overlapping streaks sliding downstream at different phases
+    const spd=(66+104*fl)*(active?1:.26);
+    const ripples=[{d:[9,9],w:active?3.6:1.5,a:active?.55:.13,p:0},
+                   {d:[13,12],w:active?2.6:1.1,a:active?.4:.1,p:9},
+                   {d:[20,16],w:active?1.8:.9,a:active?.3:.08,p:19}];
+    for(const L of ripples){
+      ctx.setLineDash(L.d);ctx.lineDashOffset=-(time*spd+L.p)%1000;
+      ctx.strokeStyle=rgba(mixc(r.col||'#4fd1ff','#ffffff',.45),L.a);ctx.lineWidth=L.w;ctx.stroke();
     }
+    ctx.setLineDash([]);
+    // bright crest travelling downstream like a wave front
     if(active){
-      [0.62,0.93].forEach((u,i)=>{const q=along(pts,total*u);routeArrow(q,i?.9:7,r.col,i?.86:.52)});
+      const crest=Math.min(78,total*.34);
+      ctx.setLineDash([crest,total+crest]);
+      ctx.lineDashOffset=-(time*(84+86*fl))%(total+crest);
+      ctx.strokeStyle='rgba(255,255,255,.42)';ctx.lineWidth=2.6;ctx.stroke();
+      ctx.setLineDash([]);
     }
+    // surface ripples drifting along the current
+    const gap=active?25:58,off=(time*(58+78*fl))%gap;
+    for(let d=off;d<total;d+=gap){
+      const q=along(pts,d),fade=clamp(Math.min(d/(gap*1.2),(total-d)/(gap*1.2)),0,1);
+      const a=(active?.72:.12)*fade;if(a<=.01)continue;
+      ctx.beginPath();
+      ctx.moveTo(q.x-q.dx*6+q.dy*4.2,q.y-q.dy*6-q.dx*4.2);
+      ctx.lineTo(q.x,q.y);
+      ctx.lineTo(q.x-q.dx*6-q.dy*4.2,q.y-q.dy*6+q.dx*4.2);
+      ctx.strokeStyle=rgba(mixc(r.col||'#4fd1ff','#ffffff',.6),a);ctx.lineWidth=active?1.5:.9;ctx.stroke();
+      if(active)glow(q.x,q.y,14,r.col,a*.3,.85);
+    }
+    if(active)[0.56,0.9].forEach((u,i)=>{const q=along(pts,total*u);routeArrow(q,i?.8:6.4,r.col,i?.78:.46)});
     routeNode(pts[0],r.col,active,false);
     routeNode(pts[pts.length-1],r.col,active,true);
     ctx.restore();
